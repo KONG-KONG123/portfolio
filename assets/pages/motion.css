@@ -106,15 +106,17 @@ body[data-page="motion"] .sr-film-zh { font-size: 16px; }
 body[data-page="motion"] .sr-entry-foot { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: min(100%,265px); margin-top: 28px; padding-top: 10px; border-top: 1px solid var(--sr-rule); }
 body[data-page="motion"] .sr-entry-foot .sr-icon { width: 15px; height: 15px; }
 body[data-page="motion"] .sr-rail-controls { display: flex; gap: 8px; margin-left: auto; align-self: center; }
-body[data-page="motion"] .sr-rail { display: grid; grid-auto-flow: column; align-items: start; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #51545a transparent; padding: 4px 4px 14px; margin-inline: -4px; }
-body[data-page="motion"] .sr-rail > * { scroll-snap-align: start; }
-body[data-page="motion"] .sr-lifestyle { grid-auto-columns: calc((100% - 72px)/3.45); gap: 24px; }
-body[data-page="motion"] .sr-lifestyle .sr-surface { width: 100%; aspect-ratio: 4/5; }
-body[data-page="motion"] .sr-lifestyle .sr-caption { padding-top: 18px; }
+body[data-page="motion"] .sr-lifestyle-program { max-width: 1560px; }
+body[data-page="motion"] .sr-lifestyle { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 24px; }
+body[data-page="motion"] .sr-lifestyle .sr-entry { display: flex; flex-direction: column; align-items: stretch; }
+body[data-page="motion"] .sr-lifestyle .sr-surface { width: 100%; aspect-ratio: 16/9; flex: none; background: #08090b; }
+body[data-page="motion"] .sr-lifestyle .sr-surface :is(.sr-poster,.sr-preview) { object-fit: contain; }
+body[data-page="motion"] .sr-lifestyle .sr-caption { flex: 1; padding-top: 18px; }
 body[data-page="motion"] .sr-lifestyle .sr-caption strong { font-size: 26px; margin: 8px 0 4px; }
-body[data-page="motion"] .sr-lifestyle .sr-entry-foot { width: 100%; margin-top: 14px; }
-body[data-page="motion"] .sr-filmstrip { grid-auto-columns: minmax(170px,19%); gap: 10px; background: #121316; padding: 16px 8px 10px; border-block: 1px dashed #555960; }
-body[data-page="motion"] .sr-filmstrip.sr-follow { scroll-snap-type: none; }
+body[data-page="motion"] .sr-lifestyle .sr-film-zh { margin-bottom: 14px; }
+body[data-page="motion"] .sr-lifestyle .sr-entry-foot { width: 100%; margin-top: auto; }
+body[data-page="motion"] .sr-filmstrip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px,19%); align-items: start; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: #121316; margin-inline: -4px; padding: 16px 8px 10px; border-block: 1px dashed #555960; }
+body[data-page="motion"] .sr-filmstrip::-webkit-scrollbar { display: none; }
 body[data-page="motion"] .sr-filmstrip button { text-align: left; }
 body[data-page="motion"] .sr-filmstrip button > span { display: block; background: #08090b; aspect-ratio: 16/9; }
 body[data-page="motion"] .sr-filmstrip button img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -187,6 +189,9 @@ body[data-page="motion"] .sr-film-nav button { display: inline-flex; align-items
   body[data-page="motion"] .sr-caption strong { font-size: 30px; }
   body[data-page="motion"] .sr-craft > div:last-child { grid-template-columns: repeat(2,1fr); }
 }
+@media (max-width:900px) {
+  body[data-page="motion"] .sr-lifestyle { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px 20px; }
+}
 @media (max-width:680px) {
   body[data-page="motion"] { --sr-inset: 20px; --sr-space: 92px; }
   body[data-page="motion"] .sr-opening { height: calc(87svh - 12px); min-height: 435px; }
@@ -214,7 +219,10 @@ body[data-page="motion"] .sr-film-nav button { display: inline-flex; align-items
   body[data-page="motion"] .sr-entries .sr-entry { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
   body[data-page="motion"] .sr-caption strong { font-size: 25px; margin: 4px 0; }
   body[data-page="motion"] .sr-entry-foot { width: 100%; margin-top: 12px; }
-  body[data-page="motion"] .sr-lifestyle { grid-auto-columns: 78%; gap: 14px; }
+  body[data-page="motion"] .sr-lifestyle { gap: 28px 14px; }
+  body[data-page="motion"] .sr-lifestyle .sr-caption { padding-top: 12px; }
+  body[data-page="motion"] .sr-lifestyle .sr-caption strong { font-size: 20px; }
+  body[data-page="motion"] .sr-lifestyle .sr-film-zh { font-size: 14px; }
   body[data-page="motion"] .sr-filmstrip { grid-auto-columns: 61%; }
   body[data-page="motion"] .sr-craft > div:last-child { gap: 22px 14px; margin-top: 28px; }
   body[data-page="motion"] .sr-craft h3 { font-size: 20px; }

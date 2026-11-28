@@ -66,11 +66,11 @@ window.PortfolioPage = (() => {
         <div class="sr-feature-actions"><button class="sr-text-btn" type="button" data-film="37">${symbol('play')} Watch Film</button>${pauseButton()}</div></div></section>`;
   }
   function program(group, i) {
-    const rail = i === 2;
-    return `<section class="sr-program sr-inset sr-space" aria-labelledby="sr-program-${i}">
+    const lifestyle = i === 2;
+    return `<section class="sr-program sr-inset sr-space${lifestyle?' sr-lifestyle-program':''}" aria-labelledby="sr-program-${i}">
       <div class="sr-section-line"><span>Program / ${two(i+1)}</span><span>${two(group.ids.length)} films</span></div>
-      <header class="sr-section-title"><h2 id="sr-program-${i}" lang="en">${group.en}</h2><p>${group.zh}</p>${rail?railControls('生活方式片单'):''}</header>
-      <div class="${rail?'sr-lifestyle sr-rail':'sr-entries'}" ${rail?'data-rail':''}>
+      <header class="sr-section-title"><h2 id="sr-program-${i}" lang="en">${group.en}</h2><p>${group.zh}</p></header>
+      <div class="${lifestyle?'sr-lifestyle':'sr-entries'}">
       ${group.ids.map((id, j) => {const f = films.get(id);return `<button type="button" class="sr-entry" data-film="${id}" aria-label="播放${f.title}">
         ${surface(f,'intent')}
         <span class="sr-caption"><span class="sr-number">${two(i+1)} <i>/</i> ${two(j+1)}</span><strong lang="en">${f.en}</strong>
@@ -81,7 +81,7 @@ window.PortfolioPage = (() => {
     return `<section class="sr-board sr-space sr-inset" aria-labelledby="sr-board-title">
       <div class="sr-section-line"><span>Storyboard</span><span>NEW 75 / ${board.length} frames</span></div>
       <header class="sr-section-title"><h2 id="sr-board-title">From Frame to Film</h2><p>镜头手稿</p>${railControls('NEW 75 分镜')}</header>
-      <div class="sr-filmstrip sr-rail" data-rail>${board.map((b,i)=>`<button type="button" data-frame="${i}" aria-label="查看 NEW 75 分镜 ${i+1}"><span><img src="${thumbnailFor(b.src)}" width="320" height="180" loading="lazy" decoding="async" alt=""></span><small><b>${two(i+1)}</b> ${b.stamp}</small></button>`).join('')}</div></section>`;
+      <div class="sr-filmstrip" data-rail>${board.map((b,i)=>`<button type="button" data-frame="${i}" aria-label="查看 NEW 75 分镜 ${i+1}"><span><img src="${thumbnailFor(b.src)}" width="320" height="180" loading="lazy" decoding="async" alt=""></span><small><b>${two(i+1)}</b> ${b.stamp}</small></button>`).join('')}</div></section>`;
   }
   function render() {
     return `<div id="motion" class="sr-page">${hero()}
@@ -112,7 +112,6 @@ window.PortfolioPage = (() => {
     function schedule(){if(!pending)pending=requestAnimationFrame(draw);}
     function sync(){
       const follow=visible && fine.matches && !reduced.matches && !navigator.connection?.saveData && !manual.signal.aborted;
-      strip.classList.toggle('sr-follow',follow);
       if(follow){window.addEventListener('scroll',schedule,{passive:true});schedule();}
       else{window.removeEventListener('scroll',schedule);cancelAnimationFrame(pending);pending=0;}
     }
@@ -120,7 +119,17 @@ window.PortfolioPage = (() => {
     const takeOver=()=>{manual.abort();io.disconnect();sync();};
     const section=strip.closest('section'), opts={signal:manual.signal,passive:true};
     for(const event of ['pointerdown','focusin','click'])section.addEventListener(event,takeOver,opts);
-    strip.addEventListener('wheel',e=>{if(e.shiftKey || Math.abs(e.deltaX)>Math.abs(e.deltaY))takeOver();},opts);
+    strip.addEventListener('wheel',e=>{
+      if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (!e.deltaX && !e.deltaY))return;
+      if(!manual.signal.aborted)takeOver();
+      // Preserve native horizontal gestures and let the page scroll at either end.
+      if(!e.cancelable || e.shiftKey || Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
+      const limit=strip.scrollWidth-strip.clientWidth, left=strip.scrollLeft;
+      if(limit<=0 || (e.deltaY>0 ? left>=limit-.5 : left<=.5))return;
+      const unit=e.deltaMode===1 ? (parseFloat(getComputedStyle(strip).lineHeight)||16) : e.deltaMode===2 ? strip.clientWidth : 1;
+      e.preventDefault();
+      strip.scrollLeft=Math.max(0,Math.min(limit,left+e.deltaY*unit));
+    },{passive:false});
     fine.addEventListener('change',sync,opts);reduced.addEventListener('change',sync,opts);
     navigator.connection?.addEventListener?.('change',sync,opts);
     io.observe(strip);

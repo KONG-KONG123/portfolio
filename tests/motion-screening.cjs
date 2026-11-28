@@ -36,6 +36,27 @@ module.exports = (boot, root) => {
     }
   });
 
+  test('Lifestyle shows four uncropped films without a carousel and wraps to two columns on narrow screens',()=>{
+    const app=local(),d=app.document,grid=d.querySelector('.sr-lifestyle'),section=grid.closest('section');
+    const films=[...grid.querySelectorAll('.sr-entry')];
+    assert.deepEqual(films.map(item=>+item.dataset.film),[29,33,35,36]);
+    assert.equal(section.querySelector('[data-step],[data-rail]'),null);
+    const style=d.createElement('style');style.textContent=fs.readFileSync(path.join(root,'assets/pages/motion.css'),'utf8');d.head.append(style);
+    const css=el=>app.window.getComputedStyle(el), surface=films[0].querySelector('.sr-surface');
+    assert.equal(css(grid).display,'grid');
+    assert.equal(css(grid).gridTemplateColumns.replace(/\s/g,''),'repeat(4,minmax(0,1fr))');
+    const narrow=[...style.sheet.cssRules].find(r=>r.conditionText?.replace(/\s/g,'')==='(max-width:900px)');
+    const rule=[...narrow.cssRules].find(r=>grid.matches(r.selectorText));
+    assert.equal(rule.style.getPropertyValue('grid-template-columns').replace(/\s/g,''),'repeat(2,minmax(0,1fr))');
+    assert.equal(css(surface).aspectRatio.replace(/\s/g,''),'16/9');
+    for(const image of grid.querySelectorAll('.sr-poster'))assert.equal(css(image).objectFit,'contain');
+    app.visible(surface,true);films[0].dispatchEvent(new app.window.Event('pointerenter'));
+    assert.equal(css(surface.querySelector('video')).objectFit,'contain');
+    assert.equal(d.querySelectorAll('.sr-board [data-step]').length,2);
+    assert.equal(css(d.querySelector('.sr-filmstrip')).getPropertyValue('scrollbar-width'),'none');
+    app.dom.window.close();
+  });
+
   test('one muted preview at a time: intersection, intent, exit, user pause and reduced motion',()=>{
     const app=local(),d=app.document;
     app.window.matchMedia('(hover: hover) and (pointer: fine)').matches=true;
@@ -144,8 +165,30 @@ module.exports = (boot, root) => {
     assert.ok(strip.scrollLeft>0 && strip.scrollLeft<=180);
     strip.firstElementChild.focus();strip.scrollLeft=400;top=-90;
     app.window.dispatchEvent(new app.window.Event('scroll'));app.tick();assert.equal(strip.scrollLeft,400);
-    assert.ok(!strip.classList.contains('sr-follow'));app.dom.window.close();
+    app.dom.window.close();
     const reduced=local({reduced:true}),s=reduced.document.querySelector('.sr-filmstrip');
-    reduced.visible(s,true);assert.ok(!s.classList.contains('sr-follow'));reduced.dom.window.close();
+    Object.defineProperties(s,{scrollWidth:{value:7300},clientWidth:{value:1000}});
+    s.scrollLeft=320;reduced.visible(s,true);reduced.window.dispatchEvent(new reduced.window.Event('scroll'));reduced.tick();
+    assert.equal(s.scrollLeft,320);reduced.dom.window.close();
+  });
+
+  test('storyboard wheel browses frames only inside the strip; edges, sideways gestures and zoom stay native',()=>{
+    const app=local(),d=app.document,strip=d.querySelector('.sr-filmstrip'),frame=strip.querySelector('img');
+    Object.defineProperties(strip,{scrollWidth:{value:2900},clientWidth:{value:900}});
+    const wheel=(options,target=frame)=>{
+      const e=new app.window.WheelEvent('wheel',{bubbles:true,cancelable:true,...options});
+      target.dispatchEvent(e);return e.defaultPrevented;
+    };
+    assert.equal(wheel({deltaY:-100}),false);
+    assert.equal(wheel({deltaY:120}),true);assert.equal(strip.scrollLeft,120);
+    for(const options of [{ctrlKey:true},{metaKey:true},{shiftKey:true},{deltaX:220},{cancelable:false}]){
+      assert.equal(wheel({deltaY:100,...options}),false);assert.equal(strip.scrollLeft,120);
+    }
+    assert.equal(wheel({deltaY:100},d.querySelector('.sr-lifestyle')),false);assert.equal(strip.scrollLeft,120);
+    assert.equal(wheel({deltaY:-1,deltaMode:1}),true);assert.ok(strip.scrollLeft<120 && strip.scrollLeft>0);
+    assert.equal(wheel({deltaY:4,deltaMode:2}),true);assert.equal(strip.scrollLeft,2000);
+    assert.equal(wheel({deltaY:60}),false);
+    assert.equal(wheel({deltaY:-2005}),true);assert.equal(strip.scrollLeft,0);
+    assert.equal(wheel({deltaY:-60}),false);app.dom.window.close();
   });
 };
