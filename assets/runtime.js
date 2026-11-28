@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  function watchVisibility(element, onChange) {
+  function watchVisibility(element, onChange, observerOptions) {
     let visible = false;
     let active = false;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,7 +16,7 @@
     const observer = new IntersectionObserver(entries => {
       visible = entries[entries.length - 1].isIntersecting;
       sync();
-    });
+    }, observerOptions);
     observer.observe(element);
     document.addEventListener('visibilitychange', sync);
     document.addEventListener('portfolio:overlaychange', sync);

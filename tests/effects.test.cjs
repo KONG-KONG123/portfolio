@@ -7,7 +7,7 @@ const {JSDOM} = require('jsdom');
 const {createCanvas, loadImage} = require('@napi-rs/canvas');
 
 const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'keyboards.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'assets/effects.css'), 'utf8');
 const source = name => import(pathToFileURL(path.join(root, 'src/effects', name + '.mjs')));
 const key = 'portfolio-eye-position-v1';

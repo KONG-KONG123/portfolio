@@ -8,7 +8,6 @@ const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const inlineScript = fs.readFileSync(path.join(root, 'assets/portfolio.js'), 'utf8');
 
 function localAssetPath(ref) {
@@ -38,8 +37,9 @@ function boot({mobile = false, reduced = false, effects = false, saveData = fals
   window.HTMLElement.prototype.setPointerCapture = function (id) { this._pointer = id; };
   window.HTMLElement.prototype.hasPointerCapture = function (id) { return this._pointer === id; };
   window.HTMLElement.prototype.releasePointerCapture = function () { this._pointer = null; };
-  window.HTMLMediaElement.prototype.play = function () { this._played = true; return Promise.resolve(); };
-  window.HTMLMediaElement.prototype.pause = function () { this._paused = true; };
+  Object.defineProperty(window.HTMLMediaElement.prototype, 'paused', { get() { return !this._playing; } });
+  window.HTMLMediaElement.prototype.play = function () { this._played = true; this._playing = true; return Promise.resolve(); };
+  window.HTMLMediaElement.prototype.pause = function () { this._paused = true; this._playing = false; };
   window.HTMLMediaElement.prototype.load = function () { this._released = !this.hasAttribute('src'); };
   window.requestAnimationFrame = fn => { const id = ++frameId; frames.set(id, fn); return id; };
   window.cancelAnimationFrame = id => frames.delete(id);
@@ -62,17 +62,16 @@ function boot({mobile = false, reduced = false, effects = false, saveData = fals
   };
   window.ResizeObserver = class { observe() {} disconnect() {} };
   const context = dom.getInternalVMContext();
-  for (const file of ['assets/media-info.js', 'assets/runtime.js']) {
-    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
-  }
   if (effects) {
     const style = document.createElement('style');
-    style.textContent = ['assets/site.css', 'assets/effects.css', 'assets/pages.css', `assets/pages/${page}.css`].map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
+    style.textContent = Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link =>
+      fs.readFileSync(path.join(root, localAssetPath(link.getAttribute('href'))), 'utf8')).join('\n');
     document.head.append(style);
     window.HTMLCanvasElement.prototype.getContext = () => null;
-    vm.runInContext(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'), context, {filename:'assets/effects.js'});
   }
-  for (const file of ['assets/portfolio-data.js', ...(page === 'home' ? ['assets/folder-images.js'] : []), ...Array.from(document.querySelectorAll('script[data-motion-script]'), el => localAssetPath(el.getAttribute('src'))), `assets/pages/${page}.js`, 'assets/portfolio.js']) {
+  for (const script of document.querySelectorAll('script[src]')) {
+    const file = localAssetPath(script.getAttribute('src'));
+    if (file === 'assets/effects.js' && !effects) continue;
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
   }
   const evaluate = code => vm.runInContext(code, context);
@@ -154,19 +153,18 @@ test('nested dialogs trap focus, retain lightbox controls, and restore the opene
   app.dom.window.close();
 });
 
-test('mobile and reduced motion skip heavy effects; contact dialogs remain usable', () => {
-  for (const options of [{mobile:true}, {reduced:true}]) {
-    const app = boot({...options, page:'home'});
-    assert.equal(app.idle.length, 0);
-    assert.equal(app.document.querySelectorAll('.dome-gallery,.lanyard-wrapper,.char').length, 0);
-    const button = app.document.querySelector('#heroWechat'); button.focus(); button.click();
-    assert.ok(app.document.querySelector('.wechat-close'));
-    assert.equal(app.document.documentElement.style.getPropertyPriority('overflow-y'), 'important');
-    app.key('Escape');
-    assert.equal(app.document.activeElement, button);
-    assert.equal(app.document.body.style.getPropertyValue('overflow-y'), options.mobile ? 'auto' : '');
-    app.dom.window.close();
-  }
+test('home keeps its stills and navigation usable with reduced motion', () => {
+  const app = boot({page:'home', reduced:true, mobile:true});
+  const film = app.document.querySelector('#ovMowerVid');
+  app.visible(app.document.querySelector('#overture'), true);
+  app.visible(film, true);
+  assert.equal(film.paused, true);
+  assert.ok(film.getAttribute('poster'));
+  app.document.querySelector('[data-ov-btn="3"]').click();
+  assert.equal(app.document.querySelector('.ov-clip.on').dataset.ov, '3');
+  assert.equal(app.document.querySelector('#contact .closing-btn').href, 'mailto:3501903303@qq.com');
+  assert.equal(app.frames.size, 0);
+  app.dom.window.close();
 });
 
 test('visibility lifecycle stops on scroll, hidden tab, dialog and reduced-motion change', () => {
@@ -191,54 +189,44 @@ test('visibility lifecycle stops on scroll, hidden tab, dialog and reduced-motio
   app.dom.window.close();
 });
 
-test('title settles with no queued frames and restarts only for pointer input', () => {
-  const app = boot({page:'home'}), title = app.document.querySelector('[data-text-pressure]');
-  app.tick(); app.visible(title, true); app.tick();
-  assert.equal(app.frames.size, 0);
-  app.window.dispatchEvent(new app.window.MouseEvent('pointermove', {clientX:50, clientY:50}));
-  assert.equal(app.frames.size, 1);
-  for (let i = 0; i < 160 && app.frames.size; i++) app.tick();
-  assert.equal(app.frames.size, 0);
-  app.visible(title, false);
-  app.window.dispatchEvent(new app.window.MouseEvent('pointermove', {clientX:100, clientY:100}));
-  assert.equal(app.frames.size, 0);
+test('opening controls update the caption and play only the visible selected film', () => {
+  const app = boot({page:'home'});
+  const {document} = app;
+  const clips = Array.from(document.querySelectorAll('.ov-clip'));
+  const first = clips[0].querySelector('video'), third = clips[2].querySelector('video');
+  assert.equal(clips.length, 4);
+  app.visible(first, true);
+  app.visible(third, true);
+  assert.equal(first.paused, false);
+  assert.equal(third.paused, true);
+  document.querySelector('[data-ov-btn="2"]').click();
+  assert.equal(first.paused, true);
+  assert.equal(third.paused, false);
+  assert.equal(document.querySelector('#ovCap').textContent, clips[2].dataset.cap);
+  assert.equal(document.querySelector('.ov-dot[aria-pressed="true"]').dataset.ovBtn, '2');
+  app.visible(third, false);
+  assert.equal(third.paused, true);
   app.dom.window.close();
 });
 
-test('dome uses thumbnails, pauses its RAF loop offscreen and opens originals by keyboard', () => {
-  const app = boot({page:'home'}); app.tick();
-  const dome = app.document.querySelector('.dome-gallery');
-  app.visible(dome, true); app.visible(dome, true);
-  assert.equal(dome.querySelectorAll('.dome-item').length, 192);
-  assert.ok(app.frames.size > 0);
-  app.tick();
-  const button = dome.querySelector('.dome-item:not(.is-back) button');
-  assert.match(button.querySelector('img').getAttribute('src'), /^_thumbs\//);
-  app.visible(dome, false); assert.equal(app.frames.size, 0);
-  app.visible(dome, true);
-  button.focus(); button.click();
-  assert.equal(app.document.querySelector('#lightbox img').getAttribute('src'), button.closest('.dome-item').dataset.src);
-  assert.equal(app.frames.size, 0);
-  app.key('Escape'); assert.ok(app.frames.size > 0);
-  assert.equal(app.document.activeElement, button);
-  app.dom.window.close();
-});
-
-test('dome pointer drag does not open a lightbox, but a single tap does', () => {
-  const app = boot({page:'home'}); app.tick();
-  const dome = app.document.querySelector('.dome-gallery');
-  app.visible(dome, true); app.visible(dome, true);
-  const button = dome.querySelector('.dome-item:not(.is-back) button');
-  function pointer(type, x) {
-    const event = new app.window.MouseEvent(type, {button:0, clientX:x, clientY:100, bubbles:true});
-    Object.defineProperties(event, {pointerId:{value:1}, movementX:{value:10}});
-    button.dispatchEvent(event);
+test('the three gallery views switch with their corresponding previews and shot labels', () => {
+  const app = boot({page:'home'});
+  const {document} = app;
+  for (const button of document.querySelectorAll('[data-hero-btn]')) {
+    button.click();
+    assert.equal(document.querySelector('.hero-mode.active').id, button.getAttribute('aria-controls'));
+    assert.equal(document.querySelectorAll('[data-hero-btn][aria-pressed="true"]').length, 1);
   }
-  pointer('pointerdown', 100); pointer('pointermove', 150); pointer('pointerup', 150);
-  assert.equal(app.document.querySelector('#lightbox').classList.contains('open'), false);
-  pointer('pointerdown', 150); pointer('pointerup', 150);
-  assert.equal(app.document.querySelector('#lightbox').classList.contains('open'), true);
-  assert.equal(app.frames.size, 0);
+  for (const shot of document.querySelectorAll('[data-shot]')) {
+    shot.click();
+    assert.equal(document.querySelector('.hs-reel.active').dataset.reel, shot.dataset.shot);
+    assert.equal(document.querySelector('#scopeLabel').textContent, shot.dataset.shotTitle);
+  }
+  document.querySelector('[data-hero-btn="1"]').click();
+  for (const card of document.querySelectorAll('.hm-card')) {
+    card.focus();
+    assert.equal(document.querySelector('.hm-slide.active').dataset.slide, card.dataset.preview);
+  }
   app.dom.window.close();
 });
 
@@ -271,21 +259,30 @@ test('lanyard RAF is cancelled and physics time resets after a long pause', () =
   change(false); assert.equal(frames.size, 0);
 });
 
-test('external stylesheet parses and all first-page menu previews use local thumbnails', () => {
-  const css = require('rrweb-cssom');
-  const sheet = fs.readFileSync(path.join(root, 'assets/site.css'), 'utf8');
-  assert.ok(css.parse(sheet).cssRules.length > 0);
-  const app = boot({page:'home'});
-  for (const image of app.document.querySelectorAll('.flowing-img')) {
-    const match = image.style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/);
-    assert.ok(match, image.outerHTML);
-    const src = match[1];
-    assert.match(src, /^_thumbs\//);
-    assert.ok(fs.existsSync(path.join(root, decodeURIComponent(src))));
+test('the static homepage ships its showreel, local artwork and collection links over file URLs', () => {
+  const app = boot({page:'home', protocol:'file:'});
+  const {document} = app;
+  assert.equal(document.querySelectorAll('h1').length, 1);
+  assert.match(document.title, /KONGKONG STUDIO/);
+  assert.equal(document.querySelectorAll('.work-card').length, 7);
+  assert.deepEqual(Array.from(document.querySelectorAll('.chapter-cta'), a => a.getAttribute('href')),
+    ['keyboards.html', 'aigc.html', 'motion.html']);
+  for (const element of document.querySelectorAll('img,video,script[src],link[href],a[href]')) {
+    for (const attr of ['src', 'poster', 'href']) {
+      const value = element.getAttribute(attr);
+      if (!value) continue;
+      const url = new URL(value, document.baseURI);
+      if (url.hash && value.startsWith('#')) assert.ok(document.getElementById(url.hash.slice(1)), value);
+      else if (url.protocol === 'file:') assert.ok(fs.existsSync(path.join(root, localAssetPath(value))), value);
+      else assert.ok(element.matches('#contact .closing-btn'), value);
+    }
   }
-  for (const node of app.document.querySelectorAll('script[src],link[href]')) {
-    const src = node.getAttribute('src') || node.getAttribute('href');
-    assert.ok(fs.existsSync(path.join(root, src)), src);
+  for (const video of document.querySelectorAll('video')) {
+    assert.ok(video.hasAttribute('poster') && !video.autoplay);
+  }
+  const styles = require('rrweb-cssom');
+  for (const file of ['assets/site.css','assets/pages/home.css']) {
+    assert.ok(styles.parse(fs.readFileSync(path.join(root, file), 'utf8')).cssRules.length > 0);
   }
   app.dom.window.close();
 });
@@ -472,13 +469,19 @@ test('floating contacts have no outer circles and retain full-size hit targets',
   app.dom.window.close();
 });
 
-test('each entry links all five sections in order and marks its own link as current', () => {
+test('each entry links the other portfolio pages and marks its own link as current', () => {
   const entries = [
     ['Home', 'index.html'], ['Keyboards', 'keyboards.html'], ['AIGC', 'aigc.html'],
     ['Motion', 'motion.html'], ['NOTHING', 'nothing.html']
   ];
   for (const [label, file] of entries) {
     const document = JSDOM.fragment(fs.readFileSync(path.join(root, file), 'utf8'));
+    if (file === 'index.html') {
+      assert.equal(document.querySelector('.brand[aria-current="page"]').getAttribute('href'), '#top');
+      const destinations = Array.from(document.querySelectorAll('.site-nav a'), a => a.getAttribute('href'));
+      assert.deepEqual(destinations, ['#top', ...entries.slice(1).map(([, name]) => name), '#selected', '#contact']);
+      continue;
+    }
     const links = [...document.querySelectorAll('.site-header .nav a')];
     assert.deepEqual(links.map(a => [a.textContent, a.getAttribute('href')]), entries, file);
     assert.deepEqual(links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.textContent), [label], file);
@@ -519,12 +522,12 @@ test('the NOTHING entry sizes the project even before external stylesheets load'
 });
 
 test('the portfolio galleries initialize with isolated content', () => {
-  const pages = [['home', 'index.html', '首页', 0], ['keyboards', 'keyboards.html', '键盘', 6], ['aigc', 'aigc.html', 'AIGC', 7], ['motion', 'motion.html', '动画', 12]];
+  const pages = [['keyboards', 'keyboards.html', '键盘', 6], ['aigc', 'aigc.html', 'AIGC', 7], ['motion', 'motion.html', '动画', 12]];
   for (const mobile of [false, true]) for (const [page, file, label, count] of pages) {
     const app = boot({page, mobile});
     assert.match(app.document.title, new RegExp(label));
     assert.equal(app.document.querySelectorAll('.work,[data-journal-project],.sr-feature-image,.sr-entry').length, count);
-    assert.equal(app.document.querySelectorAll('.portfolio-section,.kb-page,.cj-cover,.sr-page').length, page === 'home' ? 0 : 1);
+    assert.equal(app.document.querySelectorAll('.portfolio-section,.kb-page,.cj-cover,.sr-page').length, 1);
     assert.equal(app.document.querySelectorAll('h1').length, 1);
     assert.equal(app.document.querySelectorAll('.site-header').length, 1);
     assert.equal(app.document.querySelector('.site-logo').getAttribute('href'), 'index.html');
@@ -534,11 +537,9 @@ test('the portfolio galleries initialize with isolated content', () => {
       const src = resource.getAttribute('src') || resource.getAttribute('href');
       assert.ok(fs.existsSync(path.join(root, localAssetPath(src))), `${file} is missing ${src}`);
     }
-    if (page !== 'home') {
-      assert.equal(app.document.querySelector('.dome-gallery,.home-hero,.lanyard-wrapper,#pixelBlastBg'), null);
-      assert.equal(app.document.querySelector('script[src="assets/folder-images.js"]'), null);
-      assert.equal(app.idle.length, 0);
-    }
+    assert.equal(app.document.querySelector('.overture,.dome-gallery,.home-hero,.lanyard-wrapper,#pixelBlastBg'), null);
+    assert.equal(app.document.querySelector('script[src="assets/folder-images.js"]'), null);
+    assert.equal(app.idle.length, 0);
     for (const anchor of app.document.querySelectorAll('a[href]')) {
       const href = anchor.getAttribute('href');
       if (!/^https?:/.test(href) && /\.html(?:#.*)?$/.test(href)) assert.ok(fs.existsSync(path.join(root, href.split('#')[0])));
@@ -555,7 +556,9 @@ test('standalone pages initialize over file URLs without fetch, modules or serve
     const app = boot({page, protocol:'file:'});
     assert.equal(app.document.querySelector('script[type="module"]'), null);
     assert.ok(app.document.querySelector('#app').children.length);
-    assert.equal(app.document.querySelector('.nav a').href, 'file://portfolio.test/index.html');
+    const firstSection = page === 'home' ? '.nav-links a' : '.nav a';
+    assert.equal(app.document.querySelector(firstSection).href,
+      page === 'home' ? 'file://portfolio.test/keyboards.html' : 'file://portfolio.test/index.html');
     app.dom.window.close();
   }
 });

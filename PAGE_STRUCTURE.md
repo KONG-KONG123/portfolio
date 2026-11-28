@@ -5,7 +5,7 @@ No client-side router or development server is required.
 
 | Page | Entry | Page markup | Page styles |
 | --- | --- | --- | --- |
-| Home | `index.html` | `assets/pages/home.js` | `assets/pages/home.css` |
+| Home | `index.html` | Static markup in `index.html` | `assets/pages/home.css` |
 | Keyboards | `keyboards.html` | `assets/pages/keyboards.js` | `assets/pages/keyboards.css` |
 | AIGC | `aigc.html` | `assets/pages/aigc.js` | `assets/pages/aigc.css` |
 | Motion | `motion.html` | `assets/pages/motion.js` | `assets/pages/motion.css` |
@@ -15,12 +15,13 @@ No client-side router or development server is required.
 
 - `assets/portfolio-data.js`: profile, project records and section metadata.
 - `assets/portfolio.js`: shared gallery rendering, dialogs and existing interactions.
-- `assets/folder-images.js`: the home page's image-wall pool; other pages do not load it.
+- `assets/pages/home.js` controls the home showreel, gallery views, and chapter transitions.
 - `assets/pages.css`: main navigation and shared responsive layout rules.
 - `assets/site.css`: existing visual system, retained for this structural change.
 - `assets/runtime.js`: dialog focus, scrolling and visibility lifecycle.
 
-Home, Keyboards, AIGC and Motion supply `window.PortfolioPage.render()`. Change the page's own render
+The home page uses the site's local films and stills. Navigation and project links work directly from the HTML.
+Keyboards, AIGC and Motion supply `window.PortfolioPage.render()`. Change the page's own render
 function and CSS for a separate redesign, while retaining the shared dialog and
 contact elements. NOTHING displays the supplied self-contained HTML in a frame
 below the portfolio navigation. Its images, fonts, and interactions are embedded.
