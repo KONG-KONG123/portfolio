@@ -38,7 +38,7 @@ function boot({mobile = false, reduced = false, effects = false, page = 'keyboar
   window.matchMedia = query => {
     if (!mediaQueries.has(query)) {
       const target = new window.EventTarget();
-      target.matches = query.includes('640') ? mobile : reduced;
+      target.matches = query.includes('pointer: fine') ? !mobile : query.includes('640') ? mobile : reduced;
       mediaQueries.set(query, target);
     }
     return mediaQueries.get(query);
@@ -79,10 +79,12 @@ function boot({mobile = false, reduced = false, effects = false, page = 'keyboar
   return {dom, window, document, frames, observers, mediaQueries, idle, evaluate, tick, visible, key};
 }
 
-test('all work cards render on their own pages, with posters and no initial video elements', () => {
-  for (const [page, count] of [['keyboards', 6], ['aigc', 9], ['motion', 12]]) {
+require('./aigc-journal.cjs')(boot, root);
+
+test('all project entries render on their own pages, with posters and no initial video elements', () => {
+  for (const [page, count] of [['keyboards', 6], ['aigc', 7], ['motion', 12]]) {
   const app = boot({page});
-  assert.equal(app.document.querySelectorAll('.work').length, count);
+  assert.equal(app.document.querySelectorAll('.work,[data-journal-project]').length, count);
   assert.equal(app.evaluate('works.length'), 27);
   assert.equal(app.document.querySelectorAll('video').length, 0);
   const videos = app.evaluate('works.filter(w=>isVideo(w.cover))');
@@ -111,11 +113,10 @@ test('removed Motion projects stay absent while unmarked projects and counts rem
 });
 
 test('every gallery image has dimensions and local media exists', () => {
-  for (const [page, category] of [['keyboards', 'Rendering'], ['aigc', 'AIGC'], ['motion', 'Motion']]) {
+  for (const page of ['keyboards', 'aigc', 'motion']) {
   const app = boot({page});
-  const works = app.evaluate(`works.filter(work => work.category === '${category}')`);
-  for (const work of works) {
-    app.document.querySelector(`.work[data-id="${work.id}"]`).click();
+  for (const opener of app.document.querySelectorAll('.work,[data-journal-project]')) {
+    opener.click();
     for (const image of app.document.querySelectorAll('.gallery img')) {
       assert.ok(Number(image.getAttribute('width')) > 0);
       assert.ok(Number(image.getAttribute('height')) > 0);
@@ -436,7 +437,7 @@ test('mower TVC uses the supplied cover and is the first regular Motion card, fo
   app.dom.window.close();
 });
 
-test('all categories use regular grids, with the selected removals and AIGC collection in its new slot', () => {
+test('selected project removals remain in effect and the AIGC collection opens from the archive', () => {
   for (const mobile of [false, true]) {
     const app = boot({mobile, page:'keyboards'});
     assert.equal(app.document.querySelectorAll('.work.featured').length, 0);
@@ -448,9 +449,8 @@ test('all categories use regular grids, with the selected removals and AIGC coll
     assert.deepEqual([...app.document.querySelectorAll('#rendering .work')].map(node => Number(node.dataset.id)), [1, 3, 2, 4, 8, 9]);
     assert.equal(app.document.querySelector('.kb-facts dd').textContent, '06');
     const aigc = boot({mobile, page:'aigc'});
-    assert.deepEqual([...aigc.document.querySelectorAll('#aigc .work')].map(node => Number(node.dataset.id)), [12, 13, 11, 15, 16, 17, 18, 19, 20]);
-    assert.equal(aigc.document.querySelector('#aigc .stat b').textContent, '09');
-    aigc.document.querySelector('.work[data-id="11"]').click();
+    assert.equal(aigc.document.querySelector('.work-grid,.section-shell,.stat'), null);
+    aigc.document.querySelector('#archive [data-journal-project="collection"]').click();
     assert.equal(aigc.document.querySelectorAll('#modal .gallery img').length, 7);
     aigc.dom.window.close();
     app.dom.window.close();
@@ -550,7 +550,7 @@ test('floating contacts have no outer circles and retain full-size hit targets',
 });
 
 test('four standalone pages have consistent navigation, active labels and isolated content', () => {
-  const pages = [['home', 'index.html', '首页', 0], ['keyboards', 'keyboards.html', '键盘', 6], ['aigc', 'aigc.html', 'AIGC', 9], ['motion', 'motion.html', '动画', 12]];
+  const pages = [['home', 'index.html', '首页', 0], ['keyboards', 'keyboards.html', '键盘', 6], ['aigc', 'aigc.html', 'AIGC', 7], ['motion', 'motion.html', '动画', 12]];
   for (const mobile of [false, true]) for (const [page, file, label, count] of pages) {
     const app = boot({page, mobile});
     const links = [...app.document.querySelectorAll('.nav a')];
@@ -560,8 +560,8 @@ test('four standalone pages have consistent navigation, active labels and isolat
     assert.equal(current.length, 1);
     assert.equal(current[0].getAttribute('href'), file);
     assert.match(app.document.title, new RegExp(label));
-    assert.equal(app.document.querySelectorAll('.work').length, count);
-    assert.equal(app.document.querySelectorAll('.portfolio-section,.kb-page').length, page === 'home' ? 0 : 1);
+    assert.equal(app.document.querySelectorAll('.work,[data-journal-project]').length, count);
+    assert.equal(app.document.querySelectorAll('.portfolio-section,.kb-page,.cj-cover').length, page === 'home' ? 0 : 1);
     assert.equal(app.document.querySelectorAll('h1').length, 1);
     assert.equal(app.document.querySelectorAll('.site-header').length, 1);
     assert.equal(app.document.querySelector('.site-logo').getAttribute('href'), 'index.html');

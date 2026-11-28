@@ -28,7 +28,7 @@
     const flowingMenuHTML=()=>isMobileViewport?`<nav class="mobile-section-links">${sections.map(s=>`<a href="${pageURL(s.key)}">${escapeHTML(s.title)}</a>`).join('')}</nav>`:`<div class="flowing-menu-wrap no-mag"><nav class="flowing-menu">${sections.map(s=>{const allImages=works.filter(w=>!isVideo(w.cover));const pool=works.filter(w=>w.category===s.key&&!isVideo(w.cover));const images=[...pool,...allImages.filter(w=>w.category!==s.key)].slice(0,8);const parts=Array.from({length:8},(_,i)=>{const preview=images[i%images.length];return `<div class="flowing-part"><span>${escapeHTML(s.title)}</span><div class="flowing-img" style="background-image:url('${preview?.cover?thumbnailFor(preview.cover):''}')"></div></div>`}).join('');return `<div class="flowing-menu-item" data-flowing-item><a class="flowing-menu-link" href="${pageURL(s.key)}">${escapeHTML(s.title)}</a><div class="flowing-marquee"><div class="flowing-marquee-inner" style="--flow-speed:18s">${parts}</div></div></div>`}).join('')}</nav></div>`;
     const page=window.PortfolioPage;
     const footerHTML=()=>`<footer id="contact" class="contact"><div class="contact-box reveal"><div style="width:42px;height:42px;margin:0 auto 24px;color:rgba(255,255,255,.6)">${icon('mail')}</div><h2 class="title no-mag">Let’s Create Something Impressive.</h2><p class="muted" style="max-width:680px;margin:24px auto 0">如果你对我的作品感兴趣，欢迎通过微信、邮箱、小红书、站酷或 Behance 联系我。</p><div class="contact-actions no-mag"><button class="btn" type="button" id="copyWechat"><span class="brand-logo"><img src="logo/weixin.svg" alt=""></span><span>WeChat QR</span>${icon('arrow')}</button><button class="btn" type="button" id="openEmail"><span class="brand-logo"><img src="logo/qqyouxiang.svg" alt=""></span><span>Send Email</span>${icon('arrow')}</button><a class="btn" target="_blank" href="${profile.xiaohongshu}"><span class="brand-logo"><img src="logo/xiaohongshu.svg" alt=""></span><span>Xiaohongshu</span></a><a class="btn" target="_blank" href="${profile.zcool}"><span class="brand-logo"><img src="logo/zhanku123.svg" alt=""></span><span>Zcool</span></a><a class="btn" target="_blank" href="${profile.behance}"><span class="brand-logo"><img src="logo/Behance.svg" alt=""></span><span>Behance</span></a></div></div></footer>`;
-    app.innerHTML=page.render()+footerHTML();
+    app.innerHTML=page.render()+(page.footer ? page.footer() : footerHTML());
     const hero=$('.hero');
     if(isMobileViewport){document.getElementById('heroDither')?.remove();document.querySelector('.lanyard-wrapper')?.remove();}
     function initTextPressure(root=document){
@@ -497,3 +497,8 @@
     };
     backToTop.onclick=()=>scrollTo({top:0,behavior:'smooth'});
     let scrollUIRAF=0;window.addEventListener('scroll',()=>{if(scrollUIRAF)return;scrollUIRAF=requestAnimationFrame(()=>{scrollUIRAF=0;updateScrollUI()})},{passive:true}); updateScrollUI();
+    page.mount?.({root:app,dialogs,openProject:openModal,openFrames:(images,index)=>{
+      if(!images[index])return;
+      currentGallery=images;
+      openLightboxBySrc(images[index]);
+    }});

@@ -51,3 +51,9 @@ Simple Icons WeChat icon (logo/contact-wechat.svg)
 https://github.com/simple-icons/simple-icons/blob/develop/icons/wechat.svg
 Released under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
 Brand names and logos remain the trademarks of their respective owners.
+
+Playfair Display, Latin regular (assets/fonts/playfair-display)
+Copyright 2017 The Playfair Display Project Authors.
+https://github.com/clauseggers/Playfair-Display
+Unmodified WOFF2 from @fontsource/playfair-display 5.3.0.
+SIL Open Font License 1.1; see assets/fonts/playfair-display/LICENSE.
