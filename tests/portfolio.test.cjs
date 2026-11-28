@@ -290,7 +290,8 @@ test('the static homepage ships its showreel, local artwork and collection links
 test('homepage totals and selected works match the archives and their actual destinations', () => {
   const home = boot({page:'home'});
   const pages = {keyboards:boot({page:'keyboards'}), aigc:boot({page:'aigc'}), motion:boot({page:'motion'})};
-  const works = home.evaluate('works');
+  assert.equal(home.evaluate('typeof works'),'undefined');
+  const works = pages.keyboards.evaluate('works');
   const stills = entries => new Set(entries.flatMap(work => Array.from(work.images, decodeURIComponent)).filter(src => !src.endsWith('.mp4')));
   const stats = home.document.querySelectorAll('.stat-item b');
   assert.equal(stats[2].textContent, works.length + ' 项');
@@ -450,7 +451,7 @@ test('eye shortcuts reuse actual contact details and survive switching contact d
   const app = boot({effects:true});
   const eye = app.document.getElementById('eyeTracker'), menu = app.document.getElementById('eyeContacts');
   const open = () => eye.dispatchEvent(new app.window.MouseEvent('dblclick', {bubbles:true, cancelable:true}));
-  assert.equal(app.document.querySelector('#pageLoader .loader-content span').textContent, '\u6b63\u5728\u52a0\u8f7d\uff0c\u8bf7\u7a0d\u540e');
+  assert.equal(app.document.querySelector('#pageLoader .loader-content span').textContent, 'Loading');
   for (const link of menu.querySelectorAll('a')) {
     assert.equal(link.href, app.evaluate(`profile.${link.dataset.eyeContact}`));
     assert.equal(link.target, '_blank');
@@ -506,7 +507,14 @@ test('keyboard editorial page uses real metadata, local art, reversible filters 
   const {document} = app;
   const covers = [...document.querySelectorAll('.kb-project img')].map(img => decodeURIComponent(img.getAttribute('src')));
   const hero = document.querySelector('.kb-opening picture');
-  for (const src of [hero.querySelector('img').getAttribute('src'),hero.querySelector('source').getAttribute('srcset')]) {
+  const coverImages = [hero.querySelector('source'),hero.querySelector('img')];
+  const preloads = [...document.querySelectorAll('link[as="image"]')];
+  assert.equal(preloads.length,2);
+  assert.deepEqual(preloads.map(p=>p.getAttribute('imagesrcset')),coverImages.map(i=>i.srcset));
+  assert.equal(preloads[0].media,coverImages[0].media);
+  assert.equal(preloads[1].media,'not all and '+coverImages[0].media);
+  const files = coverImages.flatMap(i=>i.srcset.split(',').map(candidate=>candidate.trim().split(/\s+/)[0]));
+  for (const src of [hero.querySelector('img').getAttribute('src'),...files]) {
     assert.ok(!covers.includes(decodeURIComponent(src)));
     assert.ok(fs.existsSync(path.join(root, decodeURIComponent(src))));
   }

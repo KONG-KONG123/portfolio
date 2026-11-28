@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; media-src data:; base-uri 'none'; form-action 'none'">
 <title>Phone (2) Pro — NOTHING</title>
-<link rel="preload" as="image" href="assets/cover.8b763ad82ff9.webp" imagesrcset="assets/cover-800.4e9dbc177533.webp 800w, assets/cover-1440.f604d7d7d96b.webp 1440w, assets/cover.8b763ad82ff9.webp 2560w" imagesizes="(max-width: 860px) calc(100vw - 12px), (max-width: 1100px) min(120vh, calc(100vw - 152px)), min(120vh, 1740px, calc(100vw - clamp(152px, 11.6vw, 280px) - clamp(286px, 23vw, 440px) - clamp(32px, 2.8vw, 72px)))" fetchpriority="high">
+<link rel="preload" as="image" href="assets/cover.8b763ad82ff9.webp" imagesrcset="assets/cover-800.4e9dbc177533.webp 800w, assets/cover-1200.56f285fd4c58.webp 1200w, assets/cover-1440.f604d7d7d96b.webp 1440w, assets/cover.8b763ad82ff9.webp 2560w" imagesizes="(max-width: 860px) calc(100vw - 12px), (max-width: 1100px) min(120vh, calc(100vw - 152px)), min(120vh, 1740px, calc(100vw - clamp(152px, 11.6vw, 280px) - clamp(286px, 23vw, 440px) - clamp(32px, 2.8vw, 72px)))" fetchpriority="high">
 <link rel="icon" href="data:,">
 <style>
 @font-face{font-family:'SHSerif';font-weight:200;font-style:normal;font-display:swap;src:url(assets/serif-extralight.b3f3d91dcb21.woff2) format('woff2')}
@@ -48,18 +48,23 @@ figure{position:relative;overflow:hidden;border-radius:3px}
   background:url("assets/dither.3c4bbea062ac.png") 0 0 / var(--dither-size,128px) repeat;
   image-rendering:pixelated;
 }
-#dots {
-  position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none;
+#dots, #dot-light {
   color:color-mix(in srgb,#20334b,#dce9f8 calc(var(--dk)*100%));
+  position:fixed; pointer-events:none;
+}
+#dots {
+  inset:0; z-index:-2; overflow:hidden;
   background-color:color-mix(in srgb,currentColor 15%,transparent);
   mask-image:radial-gradient(circle,#000 .62px,transparent 1.58px);
   mask-size:var(--dot-pitch,20px) var(--dot-pitch,20px);
   mask-position:0 0; mask-repeat:repeat;
 }
 #dot-light {
-  position:absolute; left:0; top:0; width:clamp(300px,32vmax,520px); aspect-ratio:1;
-  translate:-50% -50%; opacity:0;
-  background:radial-gradient(closest-side,currentColor,transparent);
+  left:0; top:0; width:360px; height:360px; z-index:-1; opacity:0; contain:strict;
+  background-color:color-mix(in srgb,currentColor 10%,transparent);
+  background-image:radial-gradient(circle,currentColor 1.15px,transparent 2.8px);
+  background-size:var(--dot-pitch,20px) var(--dot-pitch,20px);
+  mask-image:radial-gradient(circle 156px at var(--spot-x,180px) var(--spot-y,180px),#000 0%,rgba(0,0,0,.86) 28%,rgba(0,0,0,.38) 61%,transparent 100%);
 }
 
 /* ========== 字体体系（克制、纤细、轻盈） ========== */
@@ -635,7 +640,6 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
   #nav .acts a.on::after{content:"";position:absolute;inset:auto 12px 3px;height:1px;background:currentColor;opacity:.55;transform:scaleX(var(--act-progress,0));transform-origin:left}
 }
 @media (prefers-reduced-motion:reduce){
-  #dot-light{display:none}
   [data-tilt] .tilt{transform:none!important}
   *{animation:none!important;transition:none!important}
   [data-r],figure[data-r],.split .ch{opacity:1!important;transform:none!important;clip-path:none!important}
@@ -646,7 +650,8 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 <body>
 
 <div id="bg" aria-hidden="true"></div>
-<div id="dots" aria-hidden="true"><i id="dot-light"></i></div>
+<div id="dots" aria-hidden="true"></div>
+<div id="dot-light" aria-hidden="true"></div>
 
 
 <header id="nav">
@@ -708,7 +713,7 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 
   <div class="ph" data-tilt="g">
     <div class="tilt" data-scroll-plate>
-      <img src="assets/cover.8b763ad82ff9.webp" width="2560" height="1440" fetchpriority="high" decoding="async" srcset="assets/cover-800.4e9dbc177533.webp 800w, assets/cover-1440.f604d7d7d96b.webp 1440w, assets/cover.8b763ad82ff9.webp 2560w" sizes="(max-width: 860px) calc(100vw - 12px), (max-width: 1100px) min(120vh, calc(100vw - 152px)), min(120vh, 1740px, calc(100vw - clamp(152px, 11.6vw, 280px) - clamp(286px, 23vw, 440px) - clamp(32px, 2.8vw, 72px)))" alt="Black and white Phone (2) Pro handsets with both Glyphs lit" data-zoom>
+      <img src="assets/cover.8b763ad82ff9.webp" width="2560" height="1440" fetchpriority="high" decoding="async" srcset="assets/cover-800.4e9dbc177533.webp 800w, assets/cover-1200.56f285fd4c58.webp 1200w, assets/cover-1440.f604d7d7d96b.webp 1440w, assets/cover.8b763ad82ff9.webp 2560w" sizes="(max-width: 860px) calc(100vw - 12px), (max-width: 1100px) min(120vh, calc(100vw - 152px)), min(120vh, 1740px, calc(100vw - clamp(152px, 11.6vw, 280px) - clamp(286px, 23vw, 440px) - clamp(32px, 2.8vw, 72px)))" alt="Black and white Phone (2) Pro handsets with both Glyphs lit" data-zoom>
       <i class="sheen"></i>
     </div>
   </div>
@@ -749,11 +754,11 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
     </div>
     <div class="strip-pills" data-r><div class="pill-row" style="margin:0" data-strip-Btns><button class="pill on"><i></i>01 Glyph</button><button class="pill"><i></i>02 Grooves</button><button class="pill"><i></i>03 Red accent</button><button class="pill"><i></i>04 Cameras</button><button class="pill"><i></i>05 Side key</button></div><span class="cap">Hover or tap a detail to expand it</span></div>
     <div class="strips" data-strips>
-      <div class="strip on"><img src="assets/glyph-macro.d0d8dd166f67.webp" width="2560" height="1440" loading="lazy" decoding="async" srcset="assets/glyph-macro-800.86e6bef0ec3d.webp 800w, assets/glyph-macro-1440.351ba99926b9.webp 1440w, assets/glyph-macro.d0d8dd166f67.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of a Glyph light strip" data-zoom><span class="no">01</span><div class="lab"><img class="ic" src="assets/glyph-icon.ad95f7ec8fd6.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">GLYPH</span></div><i class="prog"></i></div>
-      <div class="strip"><img src="assets/grooves-macro.01fd7e808c29.webp" width="2560" height="1440" loading="lazy" decoding="async" srcset="assets/grooves-macro-800.653f6af17e59.webp 800w, assets/grooves-macro-1440.09d7aae62c11.webp 1440w, assets/grooves-macro.01fd7e808c29.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of the concentric grooves" data-zoom><span class="no">02</span><div class="lab"><img class="ic" src="assets/grooves-icon.d8de6693edab.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">GROOVES</span></div><i class="prog"></i></div>
-      <div class="strip"><img src="assets/red-accent.c0af59581a4d.webp" width="2560" height="1440" loading="lazy" decoding="async" srcset="assets/red-accent-800.06fab9cb903f.webp 800w, assets/red-accent-1440.e3c719df8ff3.webp 1440w, assets/red-accent.c0af59581a4d.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of the red accent" data-zoom><span class="no">03</span><div class="lab"><img class="ic" src="assets/accent-icon.c05ba9d3002c.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">ACCENT</span></div><i class="prog"></i></div>
-      <div class="strip"><img src="assets/camera-macro.df68dbe570eb.webp" width="2560" height="1440" loading="lazy" decoding="async" srcset="assets/camera-macro-800.11f6c1babcdc.webp 800w, assets/camera-macro-1440.b2fcd157171a.webp 1440w, assets/camera-macro.df68dbe570eb.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of the twin cameras" data-zoom><span class="no">04</span><div class="lab"><img class="ic" src="assets/camera-icon.ac1fdbc8ea1f.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">DUAL CAM</span></div><i class="prog"></i></div>
-      <div class="strip"><img src="assets/key-macro.f51732a83767.webp" width="2560" height="1440" loading="lazy" decoding="async" srcset="assets/key-macro-800.8de741486661.webp 800w, assets/key-macro-1440.05b38b891d62.webp 1440w, assets/key-macro.f51732a83767.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of the side key" data-zoom><span class="no">05</span><div class="lab"><img class="ic" src="assets/key-icon.e33e88d8b5fd.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">SIDE KEY</span></div><i class="prog"></i></div>
+      <div class="strip on"><img src="assets/glyph-macro.d0d8dd166f67.webp" width="2560" height="1440" loading="lazy" decoding="async" fetchpriority="low" srcset="assets/glyph-macro-320.7a71b40010fe.webp 320w, assets/glyph-macro-800.86e6bef0ec3d.webp 800w, assets/glyph-macro-1440.351ba99926b9.webp 1440w, assets/glyph-macro.d0d8dd166f67.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of a Glyph light strip" data-zoom><span class="no">01</span><div class="lab"><img class="ic" src="assets/glyph-icon.ad95f7ec8fd6.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">GLYPH</span></div><i class="prog"></i></div>
+      <div class="strip"><img src="assets/grooves-macro.01fd7e808c29.webp" width="2560" height="1440" loading="lazy" decoding="async" fetchpriority="low" srcset="assets/grooves-macro-320.7016d7fc19b8.webp 320w, assets/grooves-macro-800.653f6af17e59.webp 800w, assets/grooves-macro-1440.09d7aae62c11.webp 1440w, assets/grooves-macro.01fd7e808c29.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of the concentric grooves" data-zoom><span class="no">02</span><div class="lab"><img class="ic" src="assets/grooves-icon.d8de6693edab.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">GROOVES</span></div><i class="prog"></i></div>
+      <div class="strip"><img src="assets/red-accent.c0af59581a4d.webp" width="2560" height="1440" loading="lazy" decoding="async" fetchpriority="low" srcset="assets/red-accent-320.bcfc0c5f505b.webp 320w, assets/red-accent-800.06fab9cb903f.webp 800w, assets/red-accent-1440.e3c719df8ff3.webp 1440w, assets/red-accent.c0af59581a4d.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of the red accent" data-zoom><span class="no">03</span><div class="lab"><img class="ic" src="assets/accent-icon.c05ba9d3002c.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">ACCENT</span></div><i class="prog"></i></div>
+      <div class="strip"><img src="assets/camera-macro.df68dbe570eb.webp" width="2560" height="1440" loading="lazy" decoding="async" fetchpriority="low" srcset="assets/camera-macro-320.f4739171add8.webp 320w, assets/camera-macro-800.11f6c1babcdc.webp 800w, assets/camera-macro-1440.b2fcd157171a.webp 1440w, assets/camera-macro.df68dbe570eb.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of the twin cameras" data-zoom><span class="no">04</span><div class="lab"><img class="ic" src="assets/camera-icon.ac1fdbc8ea1f.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">DUAL CAM</span></div><i class="prog"></i></div>
+      <div class="strip"><img src="assets/key-macro.f51732a83767.webp" width="2560" height="1440" loading="lazy" decoding="async" fetchpriority="low" srcset="assets/key-macro-320.34d36c7baadd.webp 320w, assets/key-macro-800.8de741486661.webp 800w, assets/key-macro-1440.05b38b891d62.webp 1440w, assets/key-macro.f51732a83767.webp 2560w" sizes="auto, (max-width: 860px) calc(100vw - 40px), min(100vw, 1220px)" alt="Close-up of the side key" data-zoom><span class="no">05</span><div class="lab"><img class="ic" src="assets/key-icon.e33e88d8b5fd.webp" width="192" height="192" loading="lazy" decoding="async" alt=""><span class="tag">SIDE KEY</span></div><i class="prog"></i></div>
     </div>
   </div>
 </section>
@@ -1113,6 +1118,23 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 <script>
 (()=>{
 const R=document.documentElement,$=(s,c=document)=>c.querySelector(s),$$=(s,c=document)=>[...c.querySelectorAll(s)];
+// Let the portfolio dismiss its shared loader as soon as this cover can be painted.
+const coverImage = $('.hero .ph img');
+function signalCover() {
+  try {
+    const frame = window.frameElement;
+    if (frame) {
+      frame.dataset.coverReady = 'true';
+      frame.dispatchEvent(new Event('portfolio:cover-ready'));
+    }
+  } catch { /* The article can also be opened on its own or embedded elsewhere. */ }
+}
+if (coverImage.decode) coverImage.decode().then(signalCover, signalCover);
+else if (coverImage.complete) signalCover();
+else {
+  coverImage.addEventListener('load', signalCover, {once:true});
+  coverImage.addEventListener('error', signalCover, {once:true});
+}
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let RM = motionPreference.matches;
 motionPreference.addEventListener('change', () => { RM = motionPreference.matches; lastSY = -1; });
@@ -1144,14 +1166,25 @@ function target(){const c=scrollY+innerHeight/2;let i=0;while(i<K.length-1&&K[i+
 /* ---- 点阵画布与柔光跟随（保留系统原生光标） ---- */
 const dotLight = $('#dot-light');
 let mx=innerWidth*.6,my=innerHeight*.6,sx=mx,sy=my,mOn=0,mT=0;
-addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;mx=e.clientX;my=e.clientY;mT=1},{passive:true});
-document.addEventListener('pointerleave',()=>mT=0);
+let dotPitch = 20;
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') { mT=0; return; }
+  mx=e.clientX; my=e.clientY;
+  if (!mT) { sx=mx; sy=my; }
+  mT=1;
+}, {capture:true, passive:true});
+function leaveBackdrop() { mT=0; }
+addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') leaveBackdrop(); },{capture:true,passive:true});
+document.addEventListener('pointercancel',leaveBackdrop);
+document.addEventListener('pointerleave',leaveBackdrop);
+addEventListener('blur',leaveBackdrop);
 
 // Keep the dot pitch integral in device pixels, including at fractional zoom.
 // Each texel of the stationary dither also maps to one physical pixel.
 function sizeBackdropTexture() {
   const ratio = devicePixelRatio || 1;
-  R.style.setProperty('--dot-pitch', Math.round(20 * ratio) / ratio + 'px');
+  dotPitch = Math.round(20 * ratio) / ratio;
+  R.style.setProperty('--dot-pitch', dotPitch + 'px');
   R.style.setProperty('--dither-size', 128 / ratio + 'px');
   matchMedia('(resolution: ' + ratio + 'dppx)').addEventListener('change', sizeBackdropTexture, {once:true});
 }
@@ -1237,9 +1270,14 @@ function loop(now){const dt=clamp(now-prev,0,50)/1000;prev=now;
   const st=R.style;st.setProperty('--bg',C.bg.map(v=>v|0).join(','));st.setProperty('--fg',C.fg.map(v=>v|0).join(','));st.setProperty('--dk',dk.toFixed(3));st.setProperty('--inv',tl.toFixed(3));
   st.setProperty('--lx',C.lx.toFixed(2)+'%');st.setProperty('--ly',C.ly.toFixed(2)+'%');st.setProperty('--la',C.la.toFixed(3));st.setProperty('--lr',C.lr.toFixed(1)+'vmax');st.setProperty('--lc',C.lc.map(v=>v|0).join(','));
   R.classList.toggle('lt',tl>.5);
-  if (FINE && !RM) {
-    dotLight.style.transform = 'translate3d(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px,0)';
-    dotLight.style.opacity = (.38 * mOn).toFixed(3);
+  if (mT || mOn > .001) {
+    const x=RM ? mx : sx, y=RM ? my : sy;
+    // Anchor the larger dots to the same lattice as the fixed background.
+    const left=Math.floor((x-180)/dotPitch)*dotPitch, top=Math.floor((y-180)/dotPitch)*dotPitch;
+    dotLight.style.transform='translate3d(' + left + 'px,' + top + 'px,0)';
+    dotLight.style.setProperty('--spot-x', (x-left).toFixed(1) + 'px');
+    dotLight.style.setProperty('--spot-y', (y-top).toFixed(1) + 'px');
+    dotLight.style.opacity=((RM ? mT : mOn)*.88).toFixed(2);
   }
   if(scrollY!==lastSY){scenesTick();lastSY=scrollY;
     const y=scrollY;if(y>lastY+6&&y>200)nav.classList.add('hide');else if(y<lastY-6)nav.classList.remove('hide');nav.classList.toggle('glass',y>80);lastY=y;

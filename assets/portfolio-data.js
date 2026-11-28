@@ -1,4 +1,3 @@
-    const profile={name:'空空Studio',wechat:'kongkongC4D',email:'3501903303@qq.com',intro:'我专注于 AIGC 商业视觉创作，拥有 3 年三维产品视觉经验与 1 年商业 AIGC 项目经验。三维制作让我建立了对材质、光影、构图与空间的扎实理解；生成式 AI 则让创意探索更快、更开阔。两者结合，让产品视觉从静态画面延伸到动态影像。\n\n我擅长高精度产品渲染、商业 AIGC 图像生成与动态视觉创作。从产品的设计特点与商业诉求出发，打磨材质细节、光影层次与画面氛围——让产品特征被清晰看见，让创意拥有打动人的载体。\n\n我相信好的画面不止于完成度：用构图聚焦重点，用材质与光影传递质感，用节奏建立情绪。技术、审美与创意，最终都服务于表达。\n\n以下是我的商业项目与个人探索作品，点击作品即可查看完整项目与更多细节。',xiaohongshu:'https://www.xiaohongshu.com/user/profile/5e312bfc0000000001005001',zcool:'https://www.zcool.com.cn/work/ZNjgzNDM4NTI=.html',behance:'https://www.behance.net/kongkong18'};
     const works=[
       {
             "id": 1,

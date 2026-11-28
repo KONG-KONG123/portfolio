@@ -12,7 +12,8 @@ module.exports = (boot, root) => {
     for(const mobile of [false,true]){
       const app=local({mobile}),d=app.document;
       assert.equal(d.querySelector('h1').textContent,'Motion');
-      assert.equal(d.querySelector('#pageLoader, .work-grid, .stat, .tag-row, #glow, video'),null);
+      assert.ok(d.querySelector('#pageLoader[hidden]'));
+      assert.equal(d.querySelector('.work-grid, .stat, .tag-row, #glow, video'),null);
       assert.equal(d.querySelectorAll('footer').length,1);
       assert.deepEqual([...d.querySelectorAll('.sr-feature-image,.sr-entry')].map(n=>+n.dataset.film),order);
       assert.deepEqual([...d.querySelectorAll('.sr-program')].map(n=>n.querySelectorAll('.sr-entry').length),[3,4,4]);
@@ -22,6 +23,7 @@ module.exports = (boot, root) => {
       }
       const opening=d.querySelector('.sr-opening .sr-poster');
       assert.equal(d.querySelector('link[as="image"]').getAttribute('href'), opening.getAttribute('src'));
+      assert.equal(d.querySelector('link[as="image"]').getAttribute('imagesrcset'),opening.srcset);
       assert.notEqual(opening.src,d.querySelector('.sr-feature .sr-poster').src);
       assert.equal(d.querySelector('.sr-feature .sr-poster').getAttribute('src'),'assets/covers/mower-ai-tvc.webp');
       assert.equal(d.querySelector('[data-film="24"] .sr-poster').getAttribute('src'),'media/motion/screening/laptop-ai.webp');

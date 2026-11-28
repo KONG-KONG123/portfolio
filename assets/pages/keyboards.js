@@ -31,7 +31,7 @@
     return `<article class="kb-entry kb-entry-${no}" data-kind="${personal ? 'Personal' : 'Client'}">
       ${featured ? `<div class="kb-rule">${sectionLabel(no + ' / ' + number(total), 'Featured Project')}<span>Client Work</span></div>` : ''}
       <button type="button" class="work kb-project" id="kb-project-${work.id}" data-id="${work.id}" aria-label="查看 ${escapeHTML(work.title)}">
-        <span class="kb-frame"><img src="${work.cover}" alt=""${mediaDimensions(work.cover)} loading="lazy" decoding="async" style="object-position:${work.coverPosition || 'center'}"></span>
+        <span class="kb-frame"><img src="${work.cover}"${screenAttrs(work.cover, featured?'auto, 94vw':'auto, (max-width: 680px) 92vw, 60vw')} alt=""${mediaDimensions(work.cover)} loading="lazy" decoding="async" style="object-position:${work.coverPosition || 'center'}"></span>
         <span class="kb-caption">${featured ? '' : `<span class="kb-no">${no}</span>`}
           <span><strong>${escapeHTML(work.title)}</strong><small>${captions[work.id]}</small></span>
           <span class="kb-caption-end">${work.year} · ${count} renders${featured ? '<span class="kb-view">View Project ↗</span>' : ''}</span>
@@ -45,8 +45,8 @@
     const statement = ['用光影与材质，', '让每一把键盘都有被凝视的理由。'];
     return `<div id="rendering" class="kb-page">
       <section class="kb-opening" aria-labelledby="kb-title"><span class="kb-top-marker" aria-hidden="true"></span>
-        <picture><source media="(max-width: 680px) and (orientation: portrait)" srcset="${imageURL(portrait)}">
-          <img src="${imageURL(hero)}" alt="WH 80 键盘产品主视觉" fetchpriority="high"${mediaDimensions(hero)}></picture>
+        ${renderOpeningArt(`<picture><source media="(max-width: 680px) and (orientation: portrait)" srcset="${screenSet(portrait) || imageURL(portrait)}" sizes="100vw">
+          <img src="${imageURL(hero)}"${screenAttrs(hero,'100vw')} alt="WH 80 键盘产品主视觉" fetchpriority="high" decoding="async"${mediaDimensions(hero)}></picture>`)}
         <div class="kb-opening-inner kb-width"><div class="kb-lead">
           <p class="kb-kicker">Product Visualization <span>/ Chapter 01</span></p><h1 id="kb-title">KEYBOARDS</h1><p class="kb-subtitle">键盘产品视觉</p></div>
           <dl class="kb-facts"><div><dt>Projects</dt><dd>${number(projects.length)}</dd></div><div><dt>Renders</dt><dd>${projects.reduce((n,w) => n + renderCount(w), 0)}</dd></div><div><dt>Archive</dt><dd>${years.length === 1 ? years[0] : years[0] + '–' + years.at(-1)}</dd></div></dl>
@@ -63,7 +63,7 @@
       </section></div>
       <section class="kb-details"><div class="kb-width"><div class="kb-heading"><h2>Details Matter</h2>
         <div class="kb-controls">${[-1,1].map(dir => `<button type="button" data-step="${dir}" aria-controls="kb-film" aria-label="${dir < 0 ? '上一组细节' : '下一组细节'}" title="${dir < 0 ? '上一组细节' : '下一组细节'}"><span aria-hidden="true">${dir < 0 ? '←' : '→'}</span></button>`).join('')}</div></div>
-        <div class="kb-film" id="kb-film">${details.map(([label,title,file],i) => `<button type="button" data-detail="${i}" aria-label="查看${title}大图"><span class="kb-film-image"><img loading="lazy" decoding="async" src="${imageURL(base + file)}"${mediaDimensions(base + file)} alt=""></span><span class="kb-film-caption"><span>${number(i+1)} / ${label}</span>${title}</span></button>`).join('')}</div></div></section>
+        <div class="kb-film" id="kb-film">${details.map(([label,title,file],i) => `<button type="button" data-detail="${i}" aria-label="查看${title}大图"><span class="kb-film-image"><img loading="lazy" decoding="async" src="${imageURL(base + file)}"${screenAttrs(base + file,'auto, (max-width: 680px) 60vw, 22vw')}${mediaDimensions(base + file)} alt=""></span><span class="kb-film-caption"><span>${number(i+1)} / ${label}</span>${title}</span></button>`).join('')}</div></div></section>
       <a class="kb-next" href="aigc.html"><img src="${thumbnailFor(aigcHero.cover)}" alt="" loading="lazy" decoding="async"><span class="kb-next-inner kb-width"><span class="kb-kicker">Next Chapter / 02</span><strong>AIGC</strong><span class="kb-next-arrow" aria-hidden="true">↗</span></span></a>
     </div>`;
   }

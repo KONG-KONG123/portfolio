@@ -49,13 +49,16 @@ window.PortfolioPage = (() => {
     const src = frame(ref);
     const {width,height} = mediaInfo(src);
     const original = url(src), proofWidth = Math.min(768,width);
-    return `<img src="${original}" srcset="${journalArt.proof(ref)} ${proofWidth}w, ${original} ${width}w" sizes="${sizes}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${escapeHTML(alt)}">`;
+    const display = screenSet(src).split(', ').filter(candidate => candidate && !candidate.endsWith(' '+width+'w') && !candidate.endsWith(' '+proofWidth+'w'));
+    const candidates = [...display, journalArt.proof(ref)+' '+proofWidth+'w'];
+    if (width > proofWidth) candidates.push(original+' '+width+'w');
+    return `<img src="${original}" srcset="${candidates.join(', ')}" sizes="${sizes}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${escapeHTML(alt)}">`;
   }
 
   function cover() {
     const src = originals.get(12).cover;
     return `<section id="aigc" class="cj-cover" aria-labelledby="cj-title">
-      <div class="cj-cover-art"><img src="${url(src)}" srcset="assets/journal/lunar-960.webp 960w, ${url(src)} 1920w" sizes="(max-width: 680px) 100vw, (min-width: 2233px) 1920px, 86vw" width="1920" height="815" fetchpriority="high" decoding="async" alt="月面上的镂空鼠标，壳体内透出紫色光线"></div>
+      <div class="cj-cover-art">${renderOpeningArt(`<img src="${url(src)}"${screenAttrs(src,'(max-width: 680px) 100vw, (min-width: 2233px) 1920px, 86vw')} width="1920" height="815" fetchpriority="high" decoding="async" alt="月面上的镂空鼠标，壳体内透出紫色光线">`)}</div>
       <div class="cj-inset cj-cover-inner">
         <div class="cj-imprint cj-mono"><span>KONGKONG CONCEPT JOURNAL</span><span>Chapter 02 · Issue 02</span><time datetime="2026-11">Nov 2026</time></div>
         <div class="cj-mast"><h1 id="cj-title" aria-label="AIGC">${[...'AIGC'].map((c,i)=>`<span aria-hidden="true" style="--i:${i}">${c}</span>`).join('')}</h1>

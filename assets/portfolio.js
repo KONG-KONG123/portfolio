@@ -14,11 +14,23 @@
     const thumbnailFor=src=>('_thumbs/'+mediaKey(src).replace(/\.[^./]+$/,'.webp')).split('/').map(part=>encodeURIComponent(part).replace(/[!'()*]/g,ch=>'%'+ch.charCodeAt(0).toString(16))).join('/');
     const mediaInfo=src=>window.PORTFOLIO_MEDIA?.[mediaKey(src)]||{};
     const mediaDimensions=src=>{const m=mediaInfo(src);return m.width&&m.height?` width="${m.width}" height="${m.height}"`:''};
+    function screenSet(src) {
+      const info = mediaInfo(src);
+      if (!info.screen) return '';
+      const widths = info.wide ? [640,1280,1600,info.width] : [640,1280];
+      return [...new Set(widths.map(w => Math.min(w,info.width)))]
+        .map(w => 'media/display/' + info.screen + '-' + w + '.webp ' + w + 'w').join(', ');
+    }
+    function screenAttrs(src, sizes) {
+      const candidates = screenSet(src);
+      return candidates ? ` srcset="${candidates}" sizes="${sizes}"` : '';
+    }
     const media=(src,alt,controls=false,position='',eager=false)=>{
       const pos=position?` style="object-position:${escapeHTML(position)}"`:'',info=mediaInfo(src);
       if(isVideo(src)&&controls)return `<video src="${escapeHTML(src)}" controls playsinline preload="none"${info.poster?` poster="${escapeHTML(info.poster)}"`:''}${mediaDimensions(src)} aria-label="${escapeHTML(alt)}"${pos}></video>`;
       if(isVideo(src)&&!info.poster)return `<video src="${escapeHTML(src)}" muted playsinline preload="none" aria-label="${escapeHTML(alt)}"${pos}></video>`;
-      return `<img src="${escapeHTML(info.poster||src)}" alt="${escapeHTML(alt)}"${mediaDimensions(src)} loading="${eager?'eager':'lazy'}" decoding="async"${pos}>`;
+      const still = info.poster || src;
+      return `<img src="${escapeHTML(still)}"${screenAttrs(still,eager?'(max-width: 1100px) 96vw, 1060px':'auto, (max-width: 720px) 92vw, 960px')} alt="${escapeHTML(alt)}"${mediaDimensions(src)} loading="${eager?'eager':'lazy'}" decoding="async"${pos}>`;
     };
     const galleryItem=(src,alt,i)=>isVideo(src)?`<div class="gallery-item">${media(src,alt,true)}</div>`:`<button type="button" data-lightbox-src="${escapeHTML(src)}" aria-label="${escapeHTML(alt)} ${i+1}">${media(src,`${alt} ${i+1}`)}</button>`;
     const card=w=>`<button class="work reveal" data-id="${w.id}"><div class="work-img">${media(w.cover,w.title,false,w.coverPosition)}<span class="external">${icon('arrow')}</span><div class="work-body"><div class="mb">${(w.tags||[]).map(t=>`<span class="tag">${textfx(t)}</span>`).join('')}</div><h3>${textfx(w.title)}</h3><div class="work-type">${textfx(w.type)}</div></div></div></button>`;
@@ -27,8 +39,11 @@
     const pageURL=category=>({Rendering:'keyboards.html',AIGC:'aigc.html',Motion:'motion.html'}[category]);
     const flowingMenuHTML=()=>isMobileViewport?`<nav class="mobile-section-links">${sections.map(s=>`<a href="${pageURL(s.key)}">${escapeHTML(s.title)}</a>`).join('')}</nav>`:`<div class="flowing-menu-wrap no-mag"><nav class="flowing-menu">${sections.map(s=>{const allImages=works.filter(w=>!isVideo(w.cover));const pool=works.filter(w=>w.category===s.key&&!isVideo(w.cover));const images=[...pool,...allImages.filter(w=>w.category!==s.key)].slice(0,8);const parts=Array.from({length:8},(_,i)=>{const preview=images[i%images.length];return `<div class="flowing-part"><span>${escapeHTML(s.title)}</span><div class="flowing-img" style="background-image:url('${preview?.cover?thumbnailFor(preview.cover):''}')"></div></div>`}).join('');return `<div class="flowing-menu-item" data-flowing-item><a class="flowing-menu-link" href="${pageURL(s.key)}">${escapeHTML(s.title)}</a><div class="flowing-marquee"><div class="flowing-marquee-inner" style="--flow-speed:18s">${parts}</div></div></div>`}).join('')}</nav></div>`;
     const page=window.PortfolioPage;
+    const openingArt = app.querySelector('[data-opening-art]');
+    const renderOpeningArt = fallback => openingArt ? '<span data-opening-slot></span>' : fallback;
     const footerHTML=()=>`<footer id="contact" class="contact"><div class="contact-box reveal"><div style="width:42px;height:42px;margin:0 auto 24px;color:rgba(255,255,255,.6)">${icon('mail')}</div><h2 class="title no-mag">Let’s Create Something Impressive.</h2><p class="muted" style="max-width:680px;margin:24px auto 0">如果你对我的作品感兴趣，欢迎通过微信、邮箱、小红书、站酷或 Behance 联系我。</p><div class="contact-actions no-mag"><button class="btn" type="button" id="copyWechat"><span class="brand-logo"><img src="logo/weixin.svg" alt=""></span><span>WeChat QR</span>${icon('arrow')}</button><button class="btn" type="button" id="openEmail"><span class="brand-logo"><img src="logo/qqyouxiang.svg" alt=""></span><span>Send Email</span>${icon('arrow')}</button><a class="btn" target="_blank" href="${profile.xiaohongshu}"><span class="brand-logo"><img src="logo/xiaohongshu.svg" alt=""></span><span>Xiaohongshu</span></a><a class="btn" target="_blank" href="${profile.zcool}"><span class="brand-logo"><img src="logo/zhanku123.svg" alt=""></span><span>Zcool</span></a><a class="btn" target="_blank" href="${profile.behance}"><span class="brand-logo"><img src="logo/Behance.svg" alt=""></span><span>Behance</span></a></div></div></footer>`;
     app.innerHTML=page.render()+(page.footer ? page.footer() : footerHTML());
+    if (openingArt) app.querySelector('[data-opening-slot]')?.replaceWith(openingArt);
     const hero=$('.hero');
     if(isMobileViewport){document.getElementById('heroDither')?.remove();document.querySelector('.lanyard-wrapper')?.remove();}
     function initTextPressure(root=document){

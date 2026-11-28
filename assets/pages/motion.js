@@ -38,8 +38,9 @@ window.PortfolioPage = (() => {
   function surface(film, mode, eager=false) {
     const attr = eager ? 'fetchpriority="high"' : 'loading="lazy"';
     const dims = mediaInfo(film.poster);
+    const poster = `<img class="sr-poster" src="${escapeHTML(film.poster)}"${screenAttrs(film.poster,eager?'100vw':'auto, (max-width: 680px) 92vw, 55vw')} alt="" width="${dims.width || 1280}" height="${dims.height || 720}" decoding="async" ${attr}>`;
     return `<span class="sr-surface" data-preview-mode="${mode}" data-preview-id="${film.id}">
-      <img class="sr-poster" src="${escapeHTML(film.poster)}" alt="" width="${dims.width || 1280}" height="${dims.height || 720}" decoding="async" ${attr}>
+      ${eager ? renderOpeningArt(poster) : poster}
     </span>`;
   }
   const pauseButton = () => `<button class="sr-icon-button sr-ambient" type="button" data-ambient aria-label="暂停动态预览" title="暂停动态预览">${symbol('pause')}</button>`;

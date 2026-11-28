@@ -117,6 +117,17 @@ def build(films):
                     ";\n", encoding="utf-8")
 
 
+def build_ambient(films):
+    # The opening changes every five seconds. Match its original in-points exactly.
+    clips = [(films[37][0], 5.5, 5.25, "home-mower"), (films[30][0], 0, 5.25, "home-tourbox"),
+             (OUT / "showreel.mp4", 0, REEL_SECONDS, "ambient-reel")]
+    for source, start, duration, name in clips:
+        ff(["-ss", start, "-i", source, "-t", duration, "-map", "0:v:0", "-an", "-sn",
+            "-vf", "scale='min(iw,1280)':-2,fps=24", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-preset", "slow", "-crf", 25, "-maxrate", "900k", "-bufsize", "1000k", "-threads", 4,
+            "-map_metadata", -1, "-movflags", "+faststart", OUT / (name + ".mp4")])
+
+
 def verify(films):
     manifest = json.loads(DATA.read_text(encoding="utf-8").split("window.MotionMedia = ")[1].strip().removesuffix(";"))
     for key, (_, meta) in films.items():
@@ -136,5 +147,9 @@ def verify(films):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("inspect", "build", "verify"))
-    {"inspect":inspect, "build":build, "verify":verify}[parser.parse_args().command](get_films())
+    parser.add_argument("command", choices=("inspect", "build", "ambient", "verify"))
+    command = parser.parse_args().command
+    films = get_films()
+    {"inspect":inspect, "build":build, "ambient":build_ambient, "verify":verify}[command](films)
+    if command == "build":
+        build_ambient(films)

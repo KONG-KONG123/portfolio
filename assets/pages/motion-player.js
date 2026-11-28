@@ -51,9 +51,9 @@ window.MotionScreening = (() => {
       video.addEventListener('ended',()=>{if(current() && !video.loop){finished=next;sync();}});
       video.addEventListener('error',fail);
       if (id===0) {
-        for (const [src,type] of [[base+'showreel.webm','video/webm'],[reel.src,'video/mp4']]) {
+        for (const [src,type] of [[base+'ambient-reel.mp4','video/mp4'],[base+'showreel.webm','video/webm']]) {
           const source=document.createElement('source'); source.src=src; source.type=type;
-          if (type==='video/mp4') source.addEventListener('error',fail,{once:true});
+          if (type==='video/webm') source.addEventListener('error',fail,{once:true});
           video.append(source);
         }
       } else video.src=films.get(id).preview;

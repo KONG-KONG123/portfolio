@@ -19,6 +19,9 @@ module.exports = (boot, root) => {
       assert.equal(d.querySelector('video, .tag-row, .work-grid'),null);
       const hero = d.querySelector('.cj-cover-art img');
       assert.equal(hero.getAttribute('fetchpriority'),'high');
+      const preload = d.querySelector('link[as="image"]');
+      assert.equal(preload.getAttribute('imagesrcset'),hero.srcset);
+      assert.equal(preload.getAttribute('imagesizes'),hero.sizes);
       for (const img of d.querySelectorAll('#app img[src]')) {
         assert.ok(fs.existsSync(path.join(root,decodeURIComponent(img.getAttribute('src')))));
         for (const candidate of (img.getAttribute('srcset') || '').split(',').filter(Boolean)) {
@@ -44,8 +47,10 @@ module.exports = (boot, root) => {
     for (const img of d.querySelectorAll('.cj-plate img,.cj-film-image img,.cj-step-art img,.cj-note-byline img')) {
       const original = img.getAttribute('src');
       assert.doesNotMatch(original,/_thumbs|\/proofs\//);
-      const [small,full] = img.getAttribute('srcset').split(',').map(candidate => candidate.trim().split(/\s+/));
-      assert.deepEqual(full,[original,img.width+'w']);
+      const candidates = img.getAttribute('srcset').split(',').map(candidate => candidate.trim().split(/\s+/));
+      const small = candidates.find(([src]) => src.startsWith('assets/journal/proofs/'));
+      assert.ok(candidates.some(([src,w])=>src===original && w===img.width+'w'));
+      assert.ok(candidates.some(([src])=>src.startsWith('media/display/')));
       assert.equal(small[1],'768w'); assert.ok(img.sizes);
       pairs.set(small[0],original);
     }

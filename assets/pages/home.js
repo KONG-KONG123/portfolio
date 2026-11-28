@@ -12,8 +12,17 @@
   const visibleVideos = new Set();
   const inactiveLayers = '.ov-clip:not(.on), .hero-mode:not(.active), .hm-slide:not(.active), .hs-reel:not(.active)';
 
+  function prepareStill(container) {
+    const image = container?.querySelector('img[data-src]');
+    if (image && !image.hasAttribute('src')) {
+      if (image.dataset.srcset) image.srcset = image.dataset.srcset;
+      image.src = image.dataset.src;
+    }
+    return image;
+  }
+
   function syncVideo(video) {
-    if (visibleVideos.has(video) && !video.closest(inactiveLayers)) {
+    if (visibleVideos.has(video) && !video.closest(inactiveLayers) && !navigator.connection?.saveData) {
       if (video.paused) video.play().catch(() => {});
     } else if (!video.paused) {
       video.pause();
@@ -35,21 +44,29 @@
     button.setAttribute('aria-pressed', String(active));
   }
 
-  const openingFilm = document.querySelector('#ovMowerVid');
-  openingFilm.addEventListener('loadedmetadata', () => {
-    openingFilm.currentTime = Math.min(5.5, openingFilm.duration);
-  }, {once: true});
-
   let openingIndex = 0;
   let openingVisible = false;
-  let openingTimer;
+  let openingTimer, warmTimer, selection = 0;
   function scheduleOpening() {
     clearTimeout(openingTimer);
-    if (openingVisible) {
-      openingTimer = setTimeout(() => selectClip((openingIndex + 1) % clips.length), 5000);
+    clearTimeout(warmTimer);
+    if (openingVisible && !navigator.connection?.saveData) {
+      const next = (openingIndex + 1) % clips.length;
+      warmTimer = setTimeout(() => prepareStill(clips[next]), 3500);
+      openingTimer = setTimeout(() => selectClip(next), 5000);
     }
   }
   function selectClip(index) {
+    const intent = ++selection;
+    clearTimeout(openingTimer);
+    clearTimeout(warmTimer);
+    const image = prepareStill(clips[index]);
+    if (image && !image.complete && image.decode) {
+      image.decode().then(() => { if (intent === selection) showClip(index); },
+        () => { if (intent === selection) scheduleOpening(); });
+    } else showClip(index);
+  }
+  function showClip(index) {
     openingIndex = index;
     clips.forEach((clip, i) => clip.classList.toggle('on', i === index));
     dots.forEach((dot, i) => markButton(dot, i === index, 'on'));
@@ -58,7 +75,11 @@
     scheduleOpening();
   }
 
-  dots.forEach((dot, index) => dot.addEventListener('click', () => selectClip(index)));
+  dots.forEach((dot, index) => {
+    dot.addEventListener('pointerenter', () => prepareStill(clips[index]));
+    dot.addEventListener('focus', () => prepareStill(clips[index]));
+    dot.addEventListener('click', () => selectClip(index));
+  });
   if (observable) {
     PortfolioRuntime.watchVisibility(opening, visible => {
       openingVisible = visible;
@@ -80,6 +101,7 @@
   const slides = findAll('.hm-slide');
   for (const card of cards) {
     function preview() {
+      prepareStill(slides.find(slide => slide.dataset.slide === card.dataset.preview));
       cards.forEach(item => item.classList.toggle('active', item === card));
       slides.forEach(slide => slide.classList.toggle('active', slide.dataset.slide === card.dataset.preview));
       visibleVideos.forEach(syncVideo);

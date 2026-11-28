@@ -13,7 +13,7 @@ const source = name => import(pathToFileURL(path.join(root, 'src/effects', name 
 const key = 'portfolio-eye-position-v1';
 
 function fixture({width = 1440, height = 900, reduced = false, saved, canvas = true} = {}) {
-  const markup = html.slice(html.indexOf('  <div id="pageLoader"'), html.indexOf('  <script src="assets/effects.js"'));
+  const markup = html.slice(html.indexOf('  <div id="pageLoader"'), html.indexOf('  <script defer src="assets/effects.js'));
   const dom = new JSDOM(`<!doctype html><style>${css}</style>${markup}<main id="app"></main><div id="modal" inert></div><div id="lightbox" inert></div>`, {
     pretendToBeVisual:true, runScripts:'outside-only', url:'https://portfolio.test/'
   });
@@ -246,27 +246,60 @@ test('eye stays draggable inside nested dialogs and survives their content clean
   stop(); f.dom.window.close();
 });
 
-test('official Orb renders nonblank moving frames and exits after DOM readiness, without window.load', async () => {
+test('the Orb animates during a slow cover decode and exits as soon as the cover is ready', async () => {
   const {startPageLoader} = await source('page-loader');
   const f = fixture(), stop = startPageLoader(f.loader, f.win);
+  const image = f.doc.createElement('img');
+  image.setAttribute('data-opening-art','');
+  image.src = '/hero.webp';
+  let decoded;
+  image.decode = () => new Promise(resolve => { decoded = resolve; });
+  f.doc.body.append(image);
+  f.doc.dispatchEvent(new f.win.Event('DOMContentLoaded'));
+  assert.equal(f.loader.hidden, true);
+  f.tick(160);
   assert.equal(f.loader.hidden, false); assert.equal(f.frames.size, 1);
   const before = Buffer.from(f.surface.getContext('2d').getImageData(0, 0, 128, 128).data);
   assert.ok(before.some((value, index) => index % 4 === 3 && value > 0));
   f.tick(140);
   const after = Buffer.from(f.surface.getContext('2d').getImageData(0, 0, 128, 128).data);
   assert.notDeepEqual(after, before);
-  f.doc.dispatchEvent(new f.win.Event('DOMContentLoaded'));
-  f.tick(200);
+  image.dispatchEvent(new f.win.Event('load'));
+  assert.equal(f.loader.classList.contains('is-leaving'), false);
+  decoded(); await Promise.resolve();
   assert.equal(f.loader.classList.contains('is-leaving'), true);
   assert.equal(f.frames.size, 0);
   f.tick(180); assert.equal(f.loader.hidden, true); assert.equal(f.timers.size, 0);
   stop(); f.dom.window.close();
 });
 
+test('all five entry pages share one loader and quick visits skip the animation', async () => {
+  const {startPageLoader} = await source('page-loader');
+  const signatures = new Set();
+  for (const name of ['index','keyboards','aigc','motion','nothing']) {
+    const dom = new JSDOM(fs.readFileSync(path.join(root, name+'.html'), 'utf8'));
+    const doc = dom.window.document;
+    assert.equal(doc.querySelectorAll('#pageLoader').length,1);
+    signatures.add(doc.querySelector('#pageLoader').outerHTML);
+    assert.equal(doc.querySelectorAll('[data-opening-art],[data-opening-poster],[data-opening-frame]').length,1);
+    dom.window.close();
+  }
+  assert.equal(signatures.size,1);
+  const f = fixture();
+  f.doc.body.insertAdjacentHTML('beforeend','<iframe data-opening-frame data-cover-ready="true"></iframe>');
+  startPageLoader(f.loader,f.win);
+  f.doc.dispatchEvent(new f.win.Event('DOMContentLoaded'));
+  f.tick(1000);
+  assert.equal(f.loader.hidden,true);
+  assert.equal(f.loader.classList.contains('is-leaving'),false);
+  assert.equal(f.timers.size,0);
+  f.dom.window.close();
+});
+
 test('loader has a hard deadline and pauses in hidden/reduced-motion states', async () => {
   const {startPageLoader} = await source('page-loader');
   const f = fixture(), stop = startPageLoader(f.loader, f.win);
-  f.hidden(true); assert.equal(f.frames.size, 0);
+  f.tick(160); f.hidden(true); assert.equal(f.frames.size, 0);
   f.hidden(false); assert.equal(f.frames.size, 1);
   f.motion.matches = true; f.motion.dispatchEvent(new f.win.Event('change'));
   assert.equal(f.frames.size, 0);
@@ -284,7 +317,8 @@ test('no-JS markup fails open, and the shipped standalone bundle initializes wit
   const f = fixture();
   assert.equal(f.loader.hidden, true); assert.equal(f.eye.hidden, true);
   f.win.eval(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'));
-  assert.equal(f.eye.hidden, false); assert.equal(f.loader.hidden, false);
+  assert.equal(f.eye.hidden, false); assert.equal(f.loader.hidden, true);
+  f.tick(160); assert.equal(f.loader.hidden, false);
   assert.equal(f.win.React, undefined);
   assert.match(css, /loader-failsafe 0s 4s/);
   assert.match(css, /touch-action: none !important/);

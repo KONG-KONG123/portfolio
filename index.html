@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>KONGKONG STUDIO — 空空视觉 · 3D &amp; AIGC Commercial Visual Direction</title>
 <meta name="description" content="空空Studio · AIGC 商业视觉创作 · 三维产品渲染、AIGC 图像与动态影像作品集" />
+<link rel="preload" as="image" data-opening-poster href="assets/covers/mower-ai-tvc.webp" fetchpriority="high" />
 <link rel="icon" type="image/png" href="favicon.png" />
 <link rel="apple-touch-icon" href="favicon.png" />
 <link rel="stylesheet" href="assets/pages/home.css?v=archive-3" />
-<link rel="stylesheet" href="assets/effects.css?v=contacts-2" />
+<link rel="stylesheet" href="assets/effects.css?v=opening-2" />
 </head>
 <body id="top" data-page="home">
+  <div id="pageLoader" hidden role="status" lang="en">
+    <div class="loader-content"><canvas width="128" height="128" aria-hidden="true"></canvas><span>Loading</span></div>
+  </div>
 
 <!-- CENTERED HEADER -->
 <header class="site-nav">
@@ -37,16 +41,16 @@
 <section class="overture" id="overture">
   <div class="ov-media" id="ovMedia">
     <div class="ov-clip on" data-ov="0" data-cap="01 / MOWER AI COMMERCIAL">
-      <video id="ovMowerVid" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
+      <video id="ovMowerVid" src="media/motion/screening/home-mower.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
     </div>
     <div class="ov-clip" data-ov="1" data-cap="02 / WASHER CONCEPT">
-      <img src="作品集文件/洗衣机/otoy_studio_image____________________________________________________2026-01-17T13-30-43.webp" alt="洗衣机概念图中的拱形空间与倒影" />
+      <img decoding="async" data-src="作品集文件/洗衣机/otoy_studio_image____________________________________________________2026-01-17T13-30-43.webp" data-srcset="media/display/2e57a17bf2d0-640.webp 640w, media/display/2e57a17bf2d0-1280.webp 1280w" sizes="100vw" alt="洗衣机概念图中的拱形空间与倒影" />
     </div>
     <div class="ov-clip" data-ov="2" data-cap="03 / TOURBOX PRODUCT ANIMATION">
-      <video src="media/motion/tourbox-product-film.mp4" muted loop playsinline preload="none" poster="_posters/b7487d91465651e1.webp"></video>
+      <video loading="lazy" src="media/motion/screening/home-tourbox.mp4" muted loop playsinline preload="none" poster="_posters/b7487d91465651e1.webp"></video>
     </div>
     <div class="ov-clip" data-ov="3" data-cap="04 / ACTION CAMERA">
-      <img src="作品集文件/手持运动相机/Clipboard - 2025-12-28 18.25.18.webp" alt="手持运动相机的摇杆与快门按钮" />
+      <img decoding="async" data-src="作品集文件/手持运动相机/Clipboard - 2025-12-28 18.25.18.webp" data-srcset="media/display/a0547f31d849-640.webp 640w, media/display/a0547f31d849-1280.webp 1280w" sizes="100vw" alt="手持运动相机的摇杆与快门按钮" />
     </div>
   </div>
   <div class="ov-shade"></div>
@@ -94,13 +98,13 @@
   <section class="hero-mode h-monolith active" data-hero-panel="1" id="heroMonolith">
     <div class="hm-media-stack">
       <div class="hm-slide active" data-slide="0">
-        <video src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="作品集文件/鼠标/Clipboard - 2026-03-15 17.23.03.webp"></video>
+        <video loading="lazy" src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video>
       </div>
       <div class="hm-slide" data-slide="1">
-        <img loading="lazy" decoding="async" src="作品集文件/办公场景0000_(0-00-00-00) 1.webp" alt="WH 80 暗调金属键盘商业渲染" />
+        <img loading="lazy" decoding="async" data-src="作品集文件/办公场景0000_(0-00-00-00) 1.webp" data-srcset="media/display/43099d00723b-640.webp 640w, media/display/43099d00723b-1280.webp 1280w, media/display/43099d00723b-1600.webp 1600w, media/display/43099d00723b-1920.webp 1920w" sizes="100vw" alt="WH 80 暗调金属键盘商业渲染" />
       </div>
       <div class="hm-slide" data-slide="2">
-        <video src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
+        <video loading="lazy" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
       </div>
     </div>
     <div class="hm-vignette"></div>
@@ -123,7 +127,7 @@
 
     <div class="hm-dock" aria-label="三大板块快速预览与跳转">
       <a class="hm-card" href="keyboards.html" data-preview="1" data-pill="ENTER ↗">
-        <div class="hm-thumb"><img loading="lazy" decoding="async" src="作品集文件/办公场景0000_(0-00-00-00) 1.webp" alt="Keyboards" /></div>
+        <div class="hm-thumb"><img loading="lazy" decoding="async" src="_thumbs/%E4%BD%9C%E5%93%81%E9%9B%86%E6%96%87%E4%BB%B6/%E5%8A%9E%E5%85%AC%E5%9C%BA%E6%99%AF0000_(0-00-00-00)%201.webp" alt="Keyboards" /></div>
         <div class="hm-card-meta">
           <small>01 / 06 PROJECTS</small>
           <b>Keyboards · 键盘产品视觉</b>
@@ -131,7 +135,7 @@
         <span class="hm-arrow">↗</span>
       </a>
       <a class="hm-card active" href="aigc.html" data-preview="0" data-pill="ENTER ↗">
-        <div class="hm-thumb"><img loading="lazy" decoding="async" src="作品集文件/鼠标/Clipboard - 2026-03-15 17.23.03.webp" alt="AIGC" /></div>
+        <div class="hm-thumb"><img loading="lazy" decoding="async" src="_thumbs/%E4%BD%9C%E5%93%81%E9%9B%86%E6%96%87%E4%BB%B6/%E9%BC%A0%E6%A0%87/Clipboard%20-%202026-03-15%2017.23.03.webp" alt="AIGC" /></div>
         <div class="hm-card-meta">
           <small>02 / 09 CONCEPTS</small>
           <b>AIGC · 产品概念志</b>
@@ -153,7 +157,7 @@
   <section class="hero-mode h-triptych" data-hero-panel="2" id="heroTriptych">
     <div class="ht-pillars">
       <a class="ht-pillar" href="keyboards.html" data-pill="KEYBOARDS ↗">
-        <div class="ht-bg"><img loading="lazy" decoding="async" src="作品集文件/办公场景0000_(0-00-00-00) 1.webp" alt="Keyboards" /></div>
+        <div class="ht-bg"><img loading="lazy" decoding="async" src="作品集文件/办公场景0000_(0-00-00-00) 1.webp" srcset="media/display/43099d00723b-640.webp 640w, media/display/43099d00723b-1280.webp 1280w, media/display/43099d00723b-1600.webp 1600w, media/display/43099d00723b-1920.webp 1920w" sizes="100vw" alt="Keyboards" /></div>
         <div class="ht-shade"></div>
         <div class="ht-content">
           <span class="ht-num">CHAPTER 01 · 06 PROJECTS</span>
@@ -163,7 +167,7 @@
         </div>
       </a>
       <a class="ht-pillar" href="aigc.html" data-pill="AIGC ↗">
-        <div class="ht-bg"><video src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="作品集文件/鼠标/Clipboard - 2026-03-15 17.23.03.webp"></video></div>
+        <div class="ht-bg"><video loading="lazy" src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video></div>
         <div class="ht-shade"></div>
         <div class="ht-content">
           <span class="ht-num">CHAPTER 02 · 09 CONCEPTS</span>
@@ -173,7 +177,7 @@
         </div>
       </a>
       <a class="ht-pillar" href="motion.html" data-pill="MOTION ↗">
-        <div class="ht-bg"><video src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video></div>
+        <div class="ht-bg"><video loading="lazy" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video></div>
         <div class="ht-shade"></div>
         <div class="ht-content">
           <span class="ht-num">CHAPTER 03 · 12 FILMS</span>
@@ -197,13 +201,13 @@
     </div>
     <div class="hs-screen" data-pill="FULL REEL">
       <div class="hs-reel active" data-reel="0">
-        <video src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
+        <video loading="lazy" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
       </div>
       <div class="hs-reel" data-reel="1">
-        <video src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="作品集文件/鼠标/Clipboard - 2026-03-15 17.23.03.webp"></video>
+        <video loading="lazy" src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video>
       </div>
       <div class="hs-reel" data-reel="2">
-        <video src="media/motion/phone-ai-montage.mp4" muted loop playsinline preload="none" poster="_posters/4c7f6bf5a41f009c.webp"></video>
+        <video loading="lazy" src="media/motion/phone-ai-montage.mp4" muted loop playsinline preload="none" poster="_posters/4c7f6bf5a41f009c.webp"></video>
       </div>
       <div class="hs-hud">
         <span class="mono hs-tag" id="scopeLabel">REEL 01 · MOWER AI COMMERCIAL</span>
@@ -258,7 +262,7 @@
 <!-- Chapter 01: Keyboards (Upgraded to crisp 1920x1080 WH 80 dark scene) -->
 <section class="chapter" data-pill="ENTER KEYBOARDS ↗">
   <div class="pin">
-    <div class="frame"><img loading="lazy" decoding="async" src="作品集文件/办公场景0000_(0-00-00-00) 1.webp" alt="WH 80 键盘产品商业渲染" /></div>
+    <div class="frame"><img loading="lazy" decoding="async" src="作品集文件/办公场景0000_(0-00-00-00) 1.webp" srcset="media/display/43099d00723b-640.webp 640w, media/display/43099d00723b-1280.webp 1280w, media/display/43099d00723b-1600.webp 1600w, media/display/43099d00723b-1920.webp 1920w" sizes="100vw" alt="WH 80 键盘产品商业渲染" /></div>
     <div class="chapter-overlay">
       <div class="chapter-top">
         <span class="mono">CHAPTER 01 / 04 · 2025</span>
@@ -278,7 +282,7 @@
 <!-- Chapter 02: AIGC -->
 <section class="chapter" data-pill="ENTER AIGC ↗">
   <div class="pin">
-    <div class="frame"><img loading="lazy" decoding="async" src="作品集文件/鼠标/Clipboard - 2026-03-15 17.23.03.webp" alt="AIGC 月面镂空鼠标概念" /></div>
+    <div class="frame"><img loading="lazy" decoding="async" src="作品集文件/鼠标/Clipboard - 2026-03-15 17.23.03.webp" srcset="media/display/a3a4e6b8ecf3-640.webp 640w, media/display/a3a4e6b8ecf3-1280.webp 1280w, media/display/a3a4e6b8ecf3-1600.webp 1600w, media/display/a3a4e6b8ecf3-1920.webp 1920w" sizes="100vw" alt="AIGC 月面镂空鼠标概念" /></div>
     <div class="chapter-overlay">
       <div class="chapter-top">
         <span class="mono">CHAPTER 02 / 04 · 2026</span>
@@ -298,7 +302,7 @@
 <!-- Chapter 03: Motion (Upgraded to newest Mower AI TVC!) -->
 <section class="chapter" data-pill="WATCH FILMS ↗">
   <div class="pin">
-    <div class="frame"><video src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video></div>
+    <div class="frame"><video loading="lazy" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video></div>
     <div class="chapter-overlay">
       <div class="chapter-top">
         <span class="mono">CHAPTER 03 / 04 · 2026</span>
@@ -354,7 +358,7 @@
       <a class="work-card span-8 reveal" href="aigc.html#cj-vacuum" data-pill="查看系列 ↗">
         <div class="work-media">
           <span class="work-badge">AIGC</span>
-          <img loading="lazy" decoding="async" src="作品集文件/扫地机/Clipboard - 2025-12-20 01.02.04.webp" alt="ROMO 透明结构扫地机概念" />
+          <img loading="lazy" decoding="async" src="作品集文件/扫地机/Clipboard - 2025-12-20 01.02.04.webp" srcset="media/display/f155bb46cea3-640.webp 640w, media/display/f155bb46cea3-1280.webp 1280w" sizes="auto, (max-width: 680px) 95vw, 50vw" alt="ROMO 透明结构扫地机概念" />
         </div>
         <div class="work-meta">
           <div><b>扫地机系列</b><span>ROMO 透明机身与内部结构</span><small>2026 · 2 组概念 · 47 张图像</small></div>
@@ -365,7 +369,7 @@
       <a class="work-card span-4 reveal" href="keyboards.html#kb-project-4" data-pill="查看项目 ↗">
         <div class="work-media">
           <span class="work-badge">Keyboards</span>
-          <img loading="lazy" decoding="async" src="作品集文件/居家场景竖向10000_(0-00-00-00).webp" alt="自然光桌面竖向场景渲染" />
+          <img loading="lazy" decoding="async" src="作品集文件/居家场景竖向10000_(0-00-00-00).webp" srcset="media/display/19f292177157-640.webp 640w, media/display/19f292177157-1280.webp 1280w" sizes="auto, (max-width: 680px) 95vw, 50vw" alt="自然光桌面竖向场景渲染" />
         </div>
         <div class="work-meta">
           <div><b>Air 75 V3</b><span>晨光下的木质桌面</span><small>2025 · 32 张渲染图</small></div>
@@ -377,7 +381,7 @@
       <a class="work-card span-4-tall reveal" href="keyboards.html#kb-project-2" data-pill="查看项目 ↗">
         <div class="work-media">
           <span class="work-badge">Keyboards</span>
-          <img loading="lazy" decoding="async" src="作品集文件/深夜居家办公0000_(0-00-00-00).webp" alt="Node 75 键盘置于夜间显示器前的桌面上" />
+          <img loading="lazy" decoding="async" src="作品集文件/深夜居家办公0000_(0-00-00-00).webp" srcset="media/display/70a643d3c502-640.webp 640w, media/display/70a643d3c502-1280.webp 1280w" sizes="auto, (max-width: 680px) 95vw, 50vw" alt="Node 75 键盘置于夜间显示器前的桌面上" />
         </div>
         <div class="work-meta">
           <div><b>Node 75</b><span>夜间工作台与屏幕侧光</span><small>2025 · 18 张渲染图</small></div>
@@ -388,7 +392,7 @@
       <a class="work-card span-4-tall reveal" href="aigc.html#cj-washer" data-pill="查看项目 ↗">
         <div class="work-media">
           <span class="work-badge">AIGC</span>
-          <img loading="lazy" decoding="async" src="作品集文件/洗衣机/otoy_studio_image____________________________________________________2026-01-17T13-23-05.webp" alt="行星视界滚筒洗衣机概念" />
+          <img loading="lazy" decoding="async" src="作品集文件/洗衣机/otoy_studio_image____________________________________________________2026-01-17T13-23-05.webp" srcset="media/display/f5a22b81e4d9-640.webp 640w, media/display/f5a22b81e4d9-1280.webp 1280w" sizes="auto, (max-width: 680px) 95vw, 50vw" alt="行星视界滚筒洗衣机概念" />
         </div>
         <div class="work-meta">
           <div><b>洗衣机概念</b><span>行星光环与滚筒的圆形轮廓</span><small>2026 · 23 张图像</small></div>
@@ -399,7 +403,7 @@
       <a class="work-card span-4-tall reveal" href="keyboards.html#kb-project-8" data-pill="查看项目 ↗">
         <div class="work-media">
           <span class="work-badge">Keyboards</span>
-          <img loading="lazy" decoding="async" src="作品集文件/场景0000_(0-00-00-00) 1.webp" alt="白色键盘旁的彩色键帽与轴体" />
+          <img loading="lazy" decoding="async" src="作品集文件/场景0000_(0-00-00-00) 1.webp" srcset="media/display/4ddbfb5f02c7-640.webp 640w, media/display/4ddbfb5f02c7-1280.webp 1280w" sizes="auto, (max-width: 680px) 95vw, 50vw" alt="白色键盘旁的彩色键帽与轴体" />
         </div>
         <div class="work-meta">
           <div><b>键盘零散</b><span>键帽配色与轴体细节</span><small>2025 · 32 张渲染图</small></div>
@@ -411,7 +415,7 @@
       <a class="work-card span-6 reveal" href="motion.html#film-30" data-pill="查看影片 ↗">
         <div class="work-media">
           <span class="work-badge">Motion</span>
-          <video src="media/motion/tourbox-product-film.mp4" muted loop playsinline preload="none" poster="_posters/b7487d91465651e1.webp"></video>
+          <video loading="lazy" src="media/motion/tourbox-product-film.mp4" muted loop playsinline preload="none" poster="_posters/b7487d91465651e1.webp"></video>
         </div>
         <div class="work-meta">
           <div><b>TourBox 产品动画</b><span>半透明控制器的旋钮与按键</span><small>2026 · 片长 00:49</small></div>
@@ -422,7 +426,7 @@
       <a class="work-card span-6 reveal" href="keyboards.html#kb-project-1" data-pill="查看项目 ↗">
         <div class="work-media">
           <span class="work-badge">Keyboards</span>
-          <img loading="lazy" decoding="async" src="作品集文件/双8k-10000_(0-00-00-00).webp" alt="WH 80 键盘与双 8K 主视觉中的放射状光线" />
+          <img loading="lazy" decoding="async" src="作品集文件/双8k-10000_(0-00-00-00).webp" srcset="media/display/39f83fa2d86c-640.webp 640w, media/display/39f83fa2d86c-1280.webp 1280w, media/display/39f83fa2d86c-1600.webp 1600w, media/display/39f83fa2d86c-1920.webp 1920w" sizes="auto, (max-width: 680px) 95vw, 50vw" alt="WH 80 键盘与双 8K 主视觉中的放射状光线" />
         </div>
         <div class="work-meta">
           <div><b>WH 80</b><span>双 8K 主视觉与放射光线</span><small>2025 · 25 张渲染图</small></div>
@@ -526,10 +530,10 @@
 
 <div class="cursor-pill" id="cursorPill" aria-hidden="true">ENTER ↗</div>
 
-<script src="assets/runtime.js?v=brand-1"></script>
-<script src="assets/portfolio-data.js"></script>
-<script src="assets/standalone-contacts.js?v=contacts-2"></script>
-<script src="assets/effects.js?v=contacts-2"></script>
-<script src="assets/pages/home.js?v=brand-1"></script>
+<script defer src="assets/runtime.js?v=brand-1"></script>
+<script defer src="assets/profile.js"></script>
+<script defer src="assets/standalone-contacts.js?v=contacts-2"></script>
+<script defer src="assets/effects.js?v=opening-2"></script>
+<script defer src="assets/pages/home.js?v=images-1"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="500x500" href="favicon.png" />
   <link rel="apple-touch-icon" href="favicon.png" />
   <link rel="stylesheet" href="assets/site.css" />
-  <link rel="stylesheet" href="assets/effects.css?v=contacts-2" />
+  <link rel="stylesheet" href="assets/effects.css?v=opening-2" />
   <link rel="stylesheet" href="assets/pages.css?v=a2d3e13" />
   <style>
     html { scrollbar-gutter: auto; }
@@ -30,6 +30,9 @@
   </style>
 </head>
 <body data-page="nothing">
+  <div id="pageLoader" hidden role="status" lang="en">
+    <div class="loader-content"><canvas width="128" height="128" aria-hidden="true"></canvas><span>Loading</span></div>
+  </div>
   <div class="nothing-layout">
     <header class="site-header">
       <a class="site-logo" href="index.html" aria-label="Home"><svg id="defaultLogo" width="36" height="28" viewBox="0 0 322 244" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20,21.888888888061047 L21,222.88888888806105 L74,223.88888888806105 L71.77777099609375,138 Q116,173.88888888806105 134.77777099609375,224 L190,222.88888888806105 Q176,171.88888888806105 114.77777099609375,122 Q152,97.88888888806105 174.77777099609375,58 L224.77777099609375,58 L164.77777099609375,122 Q216,171.88888888806105 245,222.88888888806105 L301,222.88888888806105 Q277,172.88888888806105 220.77777099609375,122 Q276,82.88888888806105 301.77777099609375,20 L135.77777099609375,20 Q113,74.88888888806105 72.77777099609375,107 L73.77777099609375,21 L20,21.888888888061047 Z" fill="currentColor"/></svg></a>
@@ -42,13 +45,13 @@
       </nav>
     </header>
     <main class="nothing-project" aria-label="NOTHING Phone (2) Pro">
-      <iframe data-eye-surface src="media/nothing/NOTHING-Phone-2-Pro.html?v=87240672" title="NOTHING Phone (2) Pro" lang="en"></iframe>
+      <iframe data-opening-frame data-eye-surface src="media/nothing/NOTHING-Phone-2-Pro.html?v=c39ddc7f" title="NOTHING Phone (2) Pro" lang="en"></iframe>
     </main>
   </div>
-  <script src="assets/pages/nothing.js?v=chapters-1"></script>
-  <script src="assets/runtime.js?v=brand-1"></script>
-  <script src="assets/portfolio-data.js"></script>
-  <script src="assets/standalone-contacts.js?v=contacts-2"></script>
-  <script src="assets/effects.js?v=contacts-2"></script>
+  <script defer src="assets/pages/nothing.js?v=chapters-1"></script>
+  <script defer src="assets/runtime.js?v=brand-1"></script>
+  <script defer src="assets/profile.js"></script>
+  <script defer src="assets/standalone-contacts.js?v=contacts-2"></script>
+  <script defer src="assets/effects.js?v=opening-2"></script>
 </body>
 </html>
