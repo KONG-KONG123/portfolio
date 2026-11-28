@@ -1,4 +1,4 @@
-    const profile={name:'空空Studio',wechat:'kongkongC4D',email:'3501903303@qq.com',intro:'我是一名专注于 3C 类目的三维渲染师，拥有 3 年行业经验，擅长产品级高精度渲染、视觉表现优化、AIGC 视觉生成与动态视觉表达。',xiaohongshu:'https://www.xiaohongshu.com/user/profile/5e312bfc0000000001005001',zcool:'https://www.zcool.com.cn/work/ZNjgzNDM4NTI=.html',behance:'https://www.behance.net/kongkong18'};
+    const profile={name:'空空Studio',wechat:'kongkongC4D',email:'3501903303@qq.com',intro:'我专注于 AIGC 商业视觉创作，拥有 3 年三维产品视觉经验与 1 年商业 AIGC 项目经验。三维制作让我建立了对材质、光影、构图与空间的扎实理解；生成式 AI 则让创意探索更快、更开阔。两者结合，让产品视觉从静态画面延伸到动态影像。\n\n我擅长高精度产品渲染、商业 AIGC 图像生成与动态视觉创作。从产品的设计特点与商业诉求出发，打磨材质细节、光影层次与画面氛围——让产品特征被清晰看见，让创意拥有打动人的载体。\n\n我相信好的画面不止于完成度：用构图聚焦重点，用材质与光影传递质感，用节奏建立情绪。技术、审美与创意，最终都服务于表达。\n\n以下是我的商业项目与个人探索作品，点击作品即可查看完整项目与更多细节。',xiaohongshu:'https://www.xiaohongshu.com/user/profile/5e312bfc0000000001005001',zcool:'https://www.zcool.com.cn/work/ZNjgzNDM4NTI=.html',behance:'https://www.behance.net/kongkong18'};
     const works=[
       {
             "id": 1,
@@ -92,11 +92,11 @@
       },
       {
             "id": 3,
-            "title": "Halo  LITE",
+            "title": "Halo LITE",
             "category": "Rendering",
             "type": "键盘产品商业渲染",
             "cover": "作品集文件/%E5%8A%9E%E5%85%AC%E5%9C%BA%E6%99%AF%E7%99%BD0000_%280-00-00-00%29.webp",
-            "desc": "Halo  LITE 项目收录 35 张产品渲染与场景图，覆盖主视觉、细节卖点、结构表现和电商传播画面。",
+            "desc": "Halo LITE 的 35 张渲染围绕白色桌面展开，从三种配列的组合，到键盘边缘的环形灯光与结构细节。",
             "tags": [
                   "Rendering",
                   "工作",

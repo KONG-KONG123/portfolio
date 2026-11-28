@@ -66,6 +66,7 @@ function boot({mobile = false, reduced = false, effects = false, page = 'keyboar
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
   }
   const evaluate = code => vm.runInContext(code, context);
+  document.dispatchEvent(new window.Event('DOMContentLoaded'));
   const tick = () => {
     time += 16;
     const pending = [...frames.values()]; frames.clear();
@@ -439,13 +440,13 @@ test('all categories use regular grids, with the selected removals and AIGC coll
   for (const mobile of [false, true]) {
     const app = boot({mobile, page:'keyboards'});
     assert.equal(app.document.querySelectorAll('.work.featured').length, 0);
-    assert.equal(app.document.querySelectorAll('.work-grid > .work').length, 6);
+    assert.equal(app.document.querySelectorAll('.kb-grid .kb-project').length, 5);
     for (const id of [5, 6, 7, 10, 14]) {
       assert.equal(app.evaluate(`works.some(work => work.id === ${id})`), false);
       assert.equal(app.document.querySelector(`.work[data-id="${id}"]`), null);
     }
-    assert.deepEqual([...app.document.querySelectorAll('#rendering .work')].map(node => Number(node.dataset.id)), [1, 2, 3, 4, 8, 9]);
-    assert.equal(app.document.querySelector('#rendering .stat b').textContent, '06');
+    assert.deepEqual([...app.document.querySelectorAll('#rendering .work')].map(node => Number(node.dataset.id)), [1, 3, 2, 4, 8, 9]);
+    assert.equal(app.document.querySelector('.kb-facts dd').textContent, '06');
     const aigc = boot({mobile, page:'aigc'});
     assert.deepEqual([...aigc.document.querySelectorAll('#aigc .work')].map(node => Number(node.dataset.id)), [12, 13, 11, 15, 16, 17, 18, 19, 20]);
     assert.equal(aigc.document.querySelector('#aigc .stat b').textContent, '09');
@@ -454,6 +455,41 @@ test('all categories use regular grids, with the selected removals and AIGC coll
     aigc.dom.window.close();
     app.dom.window.close();
   }
+});
+
+test('keyboard editorial page uses real metadata, local art, reversible filters and six detail frames', async () => {
+  const app = boot({page:'keyboards'});
+  const {document} = app;
+  const covers = [...document.querySelectorAll('.kb-project img')].map(img => decodeURIComponent(img.getAttribute('src')));
+  const hero = document.querySelector('.kb-opening picture');
+  for (const src of [hero.querySelector('img').getAttribute('src'),hero.querySelector('source').getAttribute('srcset')]) {
+    assert.ok(!covers.includes(decodeURIComponent(src)));
+    assert.ok(fs.existsSync(path.join(root, decodeURIComponent(src))));
+  }
+  assert.deepEqual([...document.querySelectorAll('.kb-facts dd')].map(n => n.textContent), ['06','159','2025']);
+  for (const [filter, ids] of [['Personal',[9]],['Client',[3,2,4,8]],['All',[3,2,4,8,9]]]) {
+    document.querySelector(`[data-filter="${filter}"]`).click();
+    assert.equal(document.querySelector('.kb-filters [aria-pressed="true"]').dataset.filter, filter);
+    assert.deepEqual([...document.querySelectorAll('.kb-grid article:not([hidden]) button')].map(b => +b.dataset.id),ids);
+  }
+  const detailButtons = [...document.querySelectorAll('.kb-film [data-detail]')];
+  assert.equal(detailButtons.length,6);
+  for (const [i, button] of detailButtons.entries()) {
+    const src = decodeURIComponent(button.querySelector('img').getAttribute('src'));
+    assert.ok(fs.existsSync(path.join(root,src)));
+    button.focus(); button.click();
+    const original = document.querySelector('#lightbox img').getAttribute('src');
+    assert.equal(src, original);
+    assert.equal(button.querySelector('img').getAttribute('loading'), 'lazy');
+    assert.equal((await require('@napi-rs/canvas').loadImage(path.join(root,src))).width, 1920);
+    assert.ok(fs.existsSync(path.join(root,original)));
+    assert.equal(document.querySelector('.lightbox-count').textContent,`${i+1} / 6`);
+    app.key('Escape');
+    assert.equal(document.activeElement,button);
+  }
+  assert.equal(document.querySelector('.kb-next').getAttribute('href'),'aigc.html');
+  assert.equal(document.querySelectorAll('.kb-credit').length,1);
+  app.dom.window.close();
 });
 
 test('floating contact buttons use the corrected mail and WeChat symbols', () => {
@@ -525,7 +561,7 @@ test('four standalone pages have consistent navigation, active labels and isolat
     assert.equal(current[0].getAttribute('href'), file);
     assert.match(app.document.title, new RegExp(label));
     assert.equal(app.document.querySelectorAll('.work').length, count);
-    assert.equal(app.document.querySelectorAll('.portfolio-section').length, page === 'home' ? 0 : 1);
+    assert.equal(app.document.querySelectorAll('.portfolio-section,.kb-page').length, page === 'home' ? 0 : 1);
     assert.equal(app.document.querySelectorAll('h1').length, 1);
     assert.equal(app.document.querySelectorAll('.site-header').length, 1);
     assert.equal(app.document.querySelector('.site-logo').getAttribute('href'), 'index.html');
