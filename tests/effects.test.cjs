@@ -348,6 +348,22 @@ test('loader releases a stalled cover, respects reduced motion and also complete
   reset(); noCanvas.dom.window.close();
 });
 
+test('an isolated file preview uses document load when the iframe cannot signal its parent', async () => {
+  const {startPageLoader} = await source('page-loader');
+  const f = fixture();
+  const frame = f.doc.createElement('iframe');
+  frame.setAttribute('data-opening-frame','');
+  f.doc.body.append(frame);
+  Object.defineProperty(frame,'contentDocument',{value:null});
+  const stop = startPageLoader(f.loader,f.win);
+  f.doc.dispatchEvent(new f.win.Event('DOMContentLoaded'));
+  f.tick(400);
+  f.win.dispatchEvent(new f.win.Event('load'));
+  f.tick(1800);f.tick(240);
+  assert.equal(f.loader.hidden,true);
+  stop(); f.dom.window.close();
+});
+
 test('no-JS markup fails open, and the shipped standalone bundle initializes without React', () => {
   const f = fixture();
   assert.equal(f.loader.hidden, true); assert.equal(f.eye.hidden, true);

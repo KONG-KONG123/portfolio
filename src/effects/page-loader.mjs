@@ -61,6 +61,11 @@ function watchCover(doc, win, ready, signal) {
     }
     if (frame.dataset.coverReady === 'true') childReady();
     else frame.addEventListener('portfolio:cover-ready', childReady, once);
+    // Browsers can isolate double-clicked HTML files from their own iframe.
+    // The window load event also covers the embedded document in that case.
+    const isolatedFrameLoaded = () => { if (!frame.contentDocument) ready(); };
+    if (doc.readyState === 'complete') isolatedFrameLoaded();
+    else win.addEventListener('load', isolatedFrameLoaded, once);
     return;
   }
   const art = doc.querySelector('[data-opening-art]');
