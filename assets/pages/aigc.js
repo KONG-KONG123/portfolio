@@ -57,11 +57,11 @@ window.PortfolioPage = (() => {
     return `<section id="aigc" class="cj-cover" aria-labelledby="cj-title">
       <div class="cj-cover-art"><img src="${url(src)}" srcset="assets/journal/lunar-960.webp 960w, ${url(src)} 1920w" sizes="(max-width: 680px) 100vw, (min-width: 2233px) 1920px, 86vw" width="1920" height="815" fetchpriority="high" decoding="async" alt="月面上的镂空鼠标，壳体内透出紫色光线"></div>
       <div class="cj-inset cj-cover-inner">
-        <div class="cj-imprint cj-mono"><span>KONGKONG CONCEPT JOURNAL</span><span>Issue N° 02</span><time datetime="2026-11">Nov 2026</time></div>
+        <div class="cj-imprint cj-mono"><span>KONGKONG CONCEPT JOURNAL</span><span>Chapter 02 · Issue 02</span><time datetime="2026-11">Nov 2026</time></div>
         <div class="cj-mast"><h1 id="cj-title" aria-label="AIGC">${[...'AIGC'].map((c,i)=>`<span aria-hidden="true" style="--i:${i}">${c}</span>`).join('')}</h1>
           <p>AI-powered<br><em>Creative Imaging</em></p></div>
         <div class="cj-cover-bottom"><div class="cj-lines"><span class="cj-mono">In this issue</span>
-          <a href="#personal-tech"><i>01</i> 鼠标的月面漫游</a><a href="#smart-home"><i>02</i> 会思考的家电</a><a href="#outdoor"><i>04</i> 草地上的机械诗</a></div>
+          ${chapters.map(ch => `<a href="#${ch.slug}"><i>${ch.n}</i> ${ch.zh}</a>`).join('')}</div>
           <div class="cj-cover-credit cj-mono"><span>Fig. 01 / Lunar Mouse</span><strong>${two(conceptCount)} Concepts · ${count} Images</strong></div></div>
       </div></section>`;
   }
@@ -100,7 +100,7 @@ window.PortfolioPage = (() => {
     }).join('');
     return `<article class="cj-spread cj-layout-${s.layout}" aria-labelledby="cj-${s.key}">
       <div class="cj-plates">${plates}</div><div class="cj-story-copy">
-        <span class="cj-mono cj-number">Plate ${s.folio}${s.ids.length > 1 ? ' / Vol. 01 + 02' : ''}</span>
+        <span class="cj-mono cj-number">Plate ${s.folio}${s.ids.length > 1 ? ' / Vol. 01 + 02' : ''} · ${s.entry.year}</span>
         ${s.quote ? `<p class="cj-quote">“${s.quote}”</p>` : ''}
         <h3 id="cj-${s.key}">${s.en}</h3><p class="cj-story-zh">${s.zh}</p><p class="cj-description">${s.description}</p>
         ${projectLink(s)}</div></article>`;
@@ -140,7 +140,7 @@ window.PortfolioPage = (() => {
   }
 
   function footer() {
-    return `<footer class="cj-back" id="contact"><a class="cj-next" href="motion.html"><img loading="lazy" decoding="async" src="assets/covers/mower-ai-tvc.webp" alt=""><div class="cj-next-copy cj-inset"><div class="cj-rule cj-mono"><span>Next Issue</span><span>N° 03</span></div><strong>Motion ${arrow()}</strong><span class="cj-mono">Dynamic Product Storytelling</span></div></a>
+    return `<footer class="cj-back" id="contact"><a class="cj-next" href="motion.html"><img loading="lazy" decoding="async" src="assets/covers/mower-ai-tvc.webp" alt=""><div class="cj-next-copy cj-inset"><div class="cj-rule cj-mono"><span>Next Chapter</span><span>03 / 03</span></div><strong>Motion ${arrow()}</strong><span class="cj-mono">Dynamic Product Storytelling</span></div></a>
       <div class="cj-inset cj-colophon"><div><p class="cj-mono">Colophon / Contact</p><h2>Let’s create together.</h2></div>
       <nav aria-label="合作联系"><button id="copyWechat" type="button">WeChat</button><button id="openEmail" type="button">Email</button>
         ${[['小红书',profile.xiaohongshu],['站酷',profile.zcool],['Behance',profile.behance]].map(([name,href])=>`<a href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer">${name} ${arrow()}</a>`).join('')}</nav></div>

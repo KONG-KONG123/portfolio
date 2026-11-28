@@ -30,11 +30,11 @@
     const personal = work.tags.includes('练习');
     return `<article class="kb-entry kb-entry-${no}" data-kind="${personal ? 'Personal' : 'Client'}">
       ${featured ? `<div class="kb-rule">${sectionLabel(no + ' / ' + number(total), 'Featured Project')}<span>Client Work</span></div>` : ''}
-      <button type="button" class="work kb-project" data-id="${work.id}" aria-label="查看 ${escapeHTML(work.title)}">
+      <button type="button" class="work kb-project" id="kb-project-${work.id}" data-id="${work.id}" aria-label="查看 ${escapeHTML(work.title)}">
         <span class="kb-frame"><img src="${work.cover}" alt=""${mediaDimensions(work.cover)} loading="lazy" decoding="async" style="object-position:${work.coverPosition || 'center'}"></span>
         <span class="kb-caption">${featured ? '' : `<span class="kb-no">${no}</span>`}
           <span><strong>${escapeHTML(work.title)}</strong><small>${captions[work.id]}</small></span>
-          <span class="kb-caption-end">${featured ? `${work.year} · ${count} renders<span class="kb-view">View Project ↗</span>` : `${count} renders`}</span>
+          <span class="kb-caption-end">${work.year} · ${count} renders${featured ? '<span class="kb-view">View Project ↗</span>' : ''}</span>
         </span>
       </button></article>`;
   }

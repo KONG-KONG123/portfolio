@@ -233,6 +233,29 @@ export function startEyeTracker(element, win = window) {
     event.preventDefault();
     event.stopPropagation();
   });
+  // Pointer events inside the same-origin case study do not bubble to its outer page.
+  for (const frame of doc.querySelectorAll('iframe[data-eye-surface]')) {
+    let detach = () => {};
+    function connect() {
+      detach();
+      const content = frame.contentDocument;
+      if (!content) return;
+      const track = event => {
+        const rect = frame.getBoundingClientRect();
+        aim({clientX:rect.left + event.clientX, clientY:rect.top + event.clientY, pointerType:event.pointerType});
+      };
+      const dismiss = () => contacts.close();
+      content.addEventListener('pointermove', track, {passive:true});
+      content.addEventListener('pointerdown', dismiss, true);
+      detach = () => {
+        content.removeEventListener('pointermove', track);
+        content.removeEventListener('pointerdown', dismiss, true);
+      };
+    }
+    on(frame, 'load', connect);
+    connect();
+    listeners.push(() => detach());
+  }
   on(doc.documentElement, 'pointerleave', center);
   on(win, 'blur', visibility);
   on(win, 'resize', measure);

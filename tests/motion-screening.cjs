@@ -33,7 +33,7 @@ module.exports = (boot, root) => {
         assert.ok(app.window.MotionMedia.durations[id]>5);
       }
       assert.equal(app.window.MotionMedia.reelDuration,24);
-      assert.equal(d.querySelector('.sr-next').getAttribute('href'),'keyboards.html');
+      assert.equal(d.querySelector('.sr-next').getAttribute('href'),'nothing.html');
       d.querySelector('#copyWechat').click();assert.ok(d.querySelector('.wechat-id'));app.key('Escape');
       d.querySelector('#openEmail').click();assert.ok(d.querySelector('.email-address'));app.key('Escape');
       app.dom.window.close();

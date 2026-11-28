@@ -162,7 +162,7 @@ test('home keeps its stills and navigation usable with reduced motion', () => {
   assert.ok(film.getAttribute('poster'));
   app.document.querySelector('[data-ov-btn="3"]').click();
   assert.equal(app.document.querySelector('.ov-clip.on').dataset.ov, '3');
-  assert.equal(app.document.querySelector('#contact .closing-btn').href, 'mailto:3501903303@qq.com');
+  assert.equal(app.document.querySelector('#contact .closing-btn[href^="mailto:"]').href, 'mailto:3501903303@qq.com');
   assert.equal(app.frames.size, 0);
   app.dom.window.close();
 });
@@ -274,7 +274,7 @@ test('the static homepage ships its showreel, local artwork and collection links
       const url = new URL(value, document.baseURI);
       if (url.hash && value.startsWith('#')) assert.ok(document.getElementById(url.hash.slice(1)), value);
       else if (url.protocol === 'file:') assert.ok(fs.existsSync(path.join(root, localAssetPath(value))), value);
-      else assert.ok(element.matches('#contact .closing-btn'), value);
+      else assert.ok(element.matches('#contact .closing-btn, #eyeContacts a[data-eye-contact]'), value);
     }
   }
   for (const video of document.querySelectorAll('video')) {
@@ -285,6 +285,92 @@ test('the static homepage ships its showreel, local artwork and collection links
     assert.ok(styles.parse(fs.readFileSync(path.join(root, file), 'utf8')).cssRules.length > 0);
   }
   app.dom.window.close();
+});
+
+test('homepage totals and selected works match the archives and their actual destinations', () => {
+  const home = boot({page:'home'});
+  const pages = {keyboards:boot({page:'keyboards'}), aigc:boot({page:'aigc'}), motion:boot({page:'motion'})};
+  const works = home.evaluate('works');
+  const stills = entries => new Set(entries.flatMap(work => Array.from(work.images, decodeURIComponent)).filter(src => !src.endsWith('.mp4')));
+  const stats = home.document.querySelectorAll('.stat-item b');
+  assert.equal(stats[2].textContent, works.length + ' 项');
+  assert.equal(stats[3].textContent, stills(works).size + ' 张');
+  const facts = Array.from(home.document.querySelectorAll('.chapter-top'), el => el.lastElementChild.textContent);
+  const kb = pages.keyboards.document, journal = pages.aigc.document, motion = pages.motion.document;
+  const [projects,renders] = Array.from(kb.querySelectorAll('.kb-facts dd'), e => e.textContent);
+  assert.equal(facts[0], projects + ' PROJECTS · ' + renders + ' RENDERS');
+  assert.equal(facts[1], journal.querySelector('.cj-cover-credit strong').textContent.toUpperCase());
+  assert.equal(facts[2], motion.querySelectorAll('.sr-feature-image,.sr-entry').length + ' FILMS · ' +
+    motion.querySelectorAll('[data-frame]').length + ' NEW 75 STORYBOARD FRAMES');
+  assert.deepEqual(Array.from(journal.querySelectorAll('.cj-lines a'), a => a.hash),
+    Array.from(journal.querySelectorAll('.cj-chapter'), section => '#' + section.id));
+  for (const card of home.document.querySelectorAll('.work-card')) {
+    const url = new URL(card.href);
+    const page = pages[url.pathname.slice(1,-5)];
+    const target = page.document.getElementById(url.hash.slice(1));
+    assert.ok(target,card.href);
+    const title = card.querySelector('.work-meta b').textContent, meta = card.querySelector('.work-meta small').textContent;
+    const src = decodeURIComponent(card.querySelector('img,video').getAttribute('src'));
+    if (page === pages.keyboards) {
+      const work = works.find(w => w.id === Number(target.dataset.id));
+      assert.equal(title, work.title);
+      assert.ok(stills([work]).has(src), src);
+      assert.equal(meta, work.year + ' · ' + stills([work]).size + ' 张渲染图');
+    } else if (page === pages.aigc) {
+      const spread = target.closest('.cj-story-copy');
+      assert.equal(title, spread.querySelector('.cj-story-zh').textContent);
+      const ids = {vacuum:[15,16],washer:[17]}[spread.querySelector('[data-journal-project]').dataset.journalProject];
+      const entries = works.filter(w => ids.includes(w.id));
+      assert.ok(stills(entries).has(src));
+      assert.ok(meta.startsWith(entries[0].year) && meta.endsWith(stills(entries).size + ' 张图像'));
+      assert.match(spread.querySelector('[data-journal-project]').textContent,new RegExp(stills(entries).size + ' Images'));
+    } else {
+      const work = works.find(w => w.id === Number(target.dataset.film));
+      assert.equal(title,work.title);
+      assert.ok(Array.from(work.images,decodeURIComponent).includes(src));
+      assert.ok(meta.includes(target.querySelector('.sr-entry-foot').textContent.split('/')[0].trim()));
+    }
+  }
+  const caseLink = home.document.querySelector('#nothing .case-feature');
+  assert.equal(caseLink.getAttribute('href'),motion.querySelector('.sr-next').getAttribute('href'));
+  const study = JSDOM.fragment(fs.readFileSync(path.join(root,'media/nothing/NOTHING-Phone-2-Pro.html'),'utf8'));
+  const chapters = Array.from(study.querySelectorAll('section[id]')).filter(s => /^s\d{2}$/.test(s.id));
+  assert.ok(caseLink.textContent.includes(chapters.length + ' 个章节'));
+  assert.equal(home.document.querySelector('.brand-mark path').getAttribute('d'), kb.querySelector('#defaultLogo path').getAttribute('d'));
+  for (const app of [home,...Object.values(pages)]) app.dom.window.close();
+});
+
+test('home and NOTHING expose the same floating contacts, QR code and copyable WeChat ID', async () => {
+  for (const page of ['home','nothing']) {
+    const app = boot({page,effects:true});
+    const {document,window} = app, eye = document.querySelector('#eyeTracker'), menu = document.querySelector('#eyeContacts');
+    assert.equal(eye.hidden,false);
+    assert.equal(menu.querySelectorAll('[data-eye-contact]').length,5);
+    for (const link of menu.querySelectorAll('a')) assert.equal(link.href, app.evaluate('profile')[link.dataset.eyeContact]);
+    eye.focus(); app.key('Enter');
+    menu.querySelector('[data-eye-contact="wechat"]').click();
+    const dialog = document.querySelector('#wechatModal.open');
+    assert.equal(eye.parentElement,dialog);
+    assert.equal(dialog.querySelector('.studio-contact-qr').getAttribute('src'),'作品集文件/wechat-qr.webp');
+    let copied;
+    Object.defineProperty(window.navigator,'clipboard',{value:{writeText:async value => {copied=value;}}});
+    dialog.querySelector('[data-copy]').click();
+    await Promise.resolve();
+    assert.equal(copied,app.evaluate('profile.wechat'));
+    app.key('Escape');
+    assert.equal(eye.parentElement,document.body);
+    if (page === 'home') {
+      const entry = document.querySelector('#homeWechat');
+      assert.equal(entry,document.querySelector('.closing-actions').firstElementChild);
+      assert.equal(entry.getAttribute('href'),'作品集文件/wechat-qr.webp');
+      entry.focus(); entry.click();
+      document.querySelector('#wechatModal [data-close]').click();
+      assert.equal(document.activeElement,entry);
+    }
+    eye.focus(); app.key('Enter'); menu.querySelector('[data-eye-contact="email"]').click();
+    assert.equal(document.querySelector('#wechatModal [data-mail]').href,'mailto:' + app.evaluate('profile.email'));
+    app.key('Escape'); app.dom.window.close();
+  }
 });
 
 test('floating eye integrates with the real page, styles, work/lightbox and contact dialogs', () => {

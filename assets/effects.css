@@ -91,3 +91,33 @@
   #eyeContacts [data-eye-contact] { animation: none; }
   #eyeContacts img { transition: none; }
 }
+
+.studio-contact-overlay {display:none}
+.studio-contact-overlay.open {
+  position:fixed;inset:0;z-index:190;display:grid;place-items:center;
+  padding:16px;background:rgba(5,6,8,.82);backdrop-filter:blur(10px);
+}
+.studio-contact-card {
+  position:relative;box-sizing:border-box;width:min(100%,350px);max-height:100%;overflow:auto;
+  padding:26px 24px 16px;border:1px solid #44464b;border-radius:12px;
+  background:#121315;color:#f5f4f0;text-align:center;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;
+}
+.studio-contact-card h2 {margin:0 30px 18px;font-size:23px;font-weight:500;letter-spacing:0}
+.studio-contact-close {
+  position:absolute;right:6px;top:4px;min-width:44px;min-height:44px;padding:0;
+  background:transparent;border:0;color:#f5f4f0;font:26px/1 sans-serif;cursor:pointer;
+}
+.studio-contact-qr {display:block;width:min(210px,38svh,100%);height:auto;margin:0 auto 15px;border-radius:4px;object-fit:contain}
+.studio-contact-card label {display:block;font-size:12px;color:#bdbdbd}
+.studio-contact-card input {
+  display:block;width:100%;border:0;background:transparent;color:inherit;padding:4px;text-align:center;
+  font:500 17px/1.4 "Segoe UI",sans-serif;user-select:text;
+}
+.studio-contact-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:11px}
+.studio-contact-actions :is(button,a) {
+  display:inline-flex;align-items:center;min-height:42px;border-radius:99px;border:1px solid #555;
+  padding:8px 18px;background:transparent;color:inherit;text-decoration:none;font:inherit;cursor:pointer;
+}
+.studio-contact-actions :is(button,a):hover {background:#f5f4f0;color:#111}
+.studio-contact-card :focus-visible {outline:2px solid #fff;outline-offset:2px}
+.studio-contact-card .studio-contact-status {min-height:1.4em;margin:6px 0 0;font-size:12px;color:#ccc}

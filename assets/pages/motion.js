@@ -48,11 +48,11 @@ window.PortfolioPage = (() => {
     return `<section class="sr-opening" aria-labelledby="sr-title">
       ${surface(reel,'auto',true)}
       <div class="sr-opening-inner sr-inset">
-        <div class="sr-opening-group"><div class="sr-kicker"><i></i> 空空Studio <span>/</span> Screening Room</div>
+        <div class="sr-opening-group"><div class="sr-kicker"><i></i> Screening Room <span>/</span> Chapter 03</div>
           <h1 id="sr-title" lang="en">Motion</h1><p>让静止的产品，拥有呼吸。</p></div>
         <button class="sr-watch sr-reel-open" type="button" data-film="0" aria-label="有声播放作品混剪">
           <span class="sr-play-disc">${symbol('play')}</span><span><strong>Play Showreel</strong><small>${time(reel.duration)} <i>/</i> Sound on</small></span></button>
-        <div class="sr-slate"><span>${order.length} FILMS <i>/</i> STUDIO SELECTION &nbsp; ${reel.year}</span>
+        <div class="sr-slate"><span>${order.length} FILMS <i>/</i> ${board.length} NEW 75 STORYBOARD FRAMES <i>/</i> ${reel.year}</span>
           <div>${pauseButton()}<a href="#sr-note" aria-label="向下浏览">Scroll ${symbol('arrow-down')}</a></div></div>
       </div></section>`;
   }
@@ -60,7 +60,7 @@ window.PortfolioPage = (() => {
     const f = films.get(37);
     return `<section class="sr-feature sr-space" aria-labelledby="sr-feature-title">
       <div class="sr-section-line sr-inset"><span>Featured film</span><span>Spotlight / 01</span></div>
-      <button class="sr-feature-image" type="button" data-film="37" aria-label="播放割草机 AI TVC">${surface(f,'auto')}</button>
+      <button class="sr-feature-image" id="film-37" type="button" data-film="37" aria-label="播放割草机 AI TVC">${surface(f,'auto')}</button>
       <div class="sr-feature-info sr-inset"><div><p class="sr-eyebrow">${f.en}</p><h2 id="sr-feature-title">${f.title}</h2></div>
         <dl class="sr-credits"><dt>Format</dt><dd>${f.type}</dd><dt>Runtime</dt><dd>${time(f.duration)}</dd><dt>Year</dt><dd>${f.year}</dd></dl>
         <div class="sr-feature-actions"><button class="sr-text-btn" type="button" data-film="37">${symbol('play')} Watch Film</button>${pauseButton()}</div></div></section>`;
@@ -71,7 +71,7 @@ window.PortfolioPage = (() => {
       <div class="sr-section-line"><span>Program / ${two(i+1)}</span><span>${two(group.ids.length)} films</span></div>
       <header class="sr-section-title"><h2 id="sr-program-${i}" lang="en">${group.en}</h2><p>${group.zh}</p></header>
       <div class="${lifestyle?'sr-lifestyle':'sr-entries'}">
-      ${group.ids.map((id, j) => {const f = films.get(id);return `<button type="button" class="sr-entry" data-film="${id}" aria-label="播放${f.title}">
+      ${group.ids.map((id, j) => {const f = films.get(id);return `<button type="button" class="sr-entry" id="film-${id}" data-film="${id}" aria-label="播放${f.title}">
         ${surface(f,'intent')}
         <span class="sr-caption"><span class="sr-number">${two(i+1)} <i>/</i> ${two(j+1)}</span><strong lang="en">${f.en}</strong>
           <span class="sr-film-zh">${f.title}</span><span class="sr-entry-foot"><span>${time(f.duration)} <i>/</i> ${f.year}</span>${symbol('play')}</span></span>
@@ -89,7 +89,7 @@ window.PortfolioPage = (() => {
       ${featured()}${groups.map(program).join('')}${storyboard()}
       <section class="sr-craft sr-space sr-inset" aria-labelledby="sr-craft-title"><div class="sr-section-line"><h2 id="sr-craft-title">Craft</h2><span>制作手记</span></div>
         <div>${craft.map(([en,zh,copy])=>`<article><h3>${en}</h3><p>${zh}</p><small>${copy}</small></article>`).join('')}</div></section>
-      <a class="sr-next sr-inset" href="keyboards.html"><small>Next chapter / 01</small><strong>Keyboards</strong>${symbol('arrow-right')}</a></div>`;
+      <a class="sr-next sr-inset" id="next-project" href="nothing.html"><small>Next / Independent study · Phone (2) Pro</small><strong>NOTHING</strong>${symbol('arrow-right')}</a></div>`;
   }
   function footer() {
     return `<footer id="contact" class="sr-footer sr-inset"><h2>Let’s create something together.</h2>
