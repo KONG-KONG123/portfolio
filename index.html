@@ -11,16 +11,23 @@
   <link rel="stylesheet" href="assets/effects.css" />
 </head>
 <body>
-  <div id="pageLoader" hidden role="status" aria-label="正在加载作品集">
-    <canvas width="128" height="128" aria-hidden="true"></canvas>
+  <div id="pageLoader" hidden role="status">
+    <div class="loader-content"><canvas width="128" height="128" aria-hidden="true"></canvas><span>正在加载，请稍后</span></div>
   </div>
-  <button id="eyeTracker" type="button" hidden aria-label="可拖动的眼睛，方向键移动，Home 键复位" title="拖动眼睛，双击复位" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home">
+  <button id="eyeTracker" type="button" hidden aria-label="联系方式，双击展开，方向键移动，Home 键复位" title="拖动眼睛，双击展开联系方式" aria-keyshortcuts="Enter Space ArrowUp ArrowDown ArrowLeft ArrowRight Home" aria-expanded="false" aria-controls="eyeContacts">
     <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">
       <defs><clipPath id="eyeTrackerClip"><path d="M30 6H70A24 24 0 0 1 94 30V70A24 24 0 0 1 70 94H30A24 24 0 0 1 6 70V30A24 24 0 0 1 30 6Z" /></clipPath></defs>
       <path class="eye-body" d="M30 6H70A24 24 0 0 1 94 30V70A24 24 0 0 1 70 94H30A24 24 0 0 1 6 70V30A24 24 0 0 1 30 6Z" />
       <g clip-path="url(#eyeTrackerClip)" fill="#fafafa"><g data-eye><rect /></g><g data-eye><rect /></g></g>
     </svg>
   </button>
+  <div id="eyeContacts" role="group" aria-label="联系方式" hidden>
+    <button type="button" data-eye-contact="wechat" title="微信" aria-label="微信"><img src="logo/weixin.svg" width="28" height="28" alt="" /></button>
+    <button type="button" data-eye-contact="email" title="邮箱" aria-label="邮箱"><img src="logo/qqyouxiang.svg" width="28" height="28" alt="" /></button>
+    <a data-eye-contact="xiaohongshu" target="_blank" rel="noopener noreferrer" title="小红书" aria-label="小红书"><img src="logo/xiaohongshu.svg" width="28" height="28" alt="" /></a>
+    <a data-eye-contact="zcool" target="_blank" rel="noopener noreferrer" title="站酷" aria-label="站酷"><img src="logo/zhanku123.svg" width="28" height="28" alt="" /></a>
+    <a data-eye-contact="behance" target="_blank" rel="noopener noreferrer" title="Behance" aria-label="Behance"><img src="logo/Behance.svg" width="28" height="28" alt="" /></a>
+  </div>
   <script src="assets/effects.js"></script>
   <div id="glow"></div><div class="bg"><canvas id="pixelBlastBg" class="pixel-blast-bg" aria-hidden="true"></canvas></div>
   <div id="cursor" class="cursor"></div>
@@ -874,6 +881,18 @@
             "year": "2026"
       },
       {
+            "id": 37,
+            "title": "割草机 AI TVC",
+            "category": "Motion",
+            "type": "AI 产品广告 / TVC",
+            "cover": "media/motion/mower-ai-tvc.mp4",
+            "posterTime": 75.05,
+            "desc": "割草机 AI 产品广告，展示庭院场景、产品细节与使用情境。",
+            "tags": ["Motion", "AI Animation", "TVC"],
+            "images": ["media/motion/mower-ai-tvc.mp4"],
+            "year": "2026"
+      },
+      {
             "id": 21,
             "title": "NEW 75键盘动画",
             "category": "Motion",
@@ -925,29 +944,6 @@
                   "作品集文件/%E5%88%86%E9%95%9C_%E5%85%AB_%280-00-02-19%29.webp",
                   "作品集文件/%E5%88%86%E9%95%9C%E5%AE%9A%E4%BD%8D%E6%9D%BF_2_%280-00-01-10%29.webp",
                   "作品集文件/%E4%B8%BB%E6%9D%BF%E7%94%B5%E5%AE%B9%E9%9B%B6%E4%BB%B6_Main_0000.webp"
-            ],
-            "year": "2026"
-      },
-      {
-            "id": 23,
-            "posterTime": 3,
-            "title": "人体工学椅 AI 动画",
-            "category": "Motion",
-            "type": "AI 产品动画",
-            "cover": "作品集文件/ai%E8%A7%86%E9%A2%91/%E4%BA%BA%E4%BD%93%E5%B7%A5%E5%AD%A6%E6%A4%85%E5%8A%A8%E7%94%BB.mp4",
-            "desc": "人体工学椅 AI 动画项目，呈现产品姿态、材质氛围与动态视觉节奏。",
-            "tags": [
-                  "Motion",
-                  "AI Animation"
-            ],
-            "process": [
-                  "产品主题设定",
-                  "AI 动态生成",
-                  "镜头节奏筛选",
-                  "视频输出整理"
-            ],
-            "images": [
-                  "作品集文件/ai%E8%A7%86%E9%A2%91/%E4%BA%BA%E4%BD%93%E5%B7%A5%E5%AD%A6%E6%A4%85%E5%8A%A8%E7%94%BB.mp4"
             ],
             "year": "2026"
       },
@@ -1567,6 +1563,7 @@
     window.closeWechat=()=>dialogs.close($('#wechatModal')); $('#wechatModal').onclick=e=>{if(e.target.id==='wechatModal')closeWechat()};
     window.openEmail=()=>{const m=$('#wechatModal');m.innerHTML=`<div class="wechat-card email-card"><button class="wechat-close" type="button" aria-label="关闭联系方式" onclick="closeWechat()">&times;</button><p class="label">Email</p><h2 class="wechat-title">邮箱联系</h2><p class="wechat-text">可以复制邮箱，或直接打开邮件客户端发送合作需求。</p><div class="qr-frame"><span class="email-address">${profile.email}</span></div><div class="email-actions"><button class="btn" type="button" onclick="navigator.clipboard.writeText(profile.email)">Copy Email</button><a class="btn" href="mailto:${profile.email}">Open Mail</a></div></div>`;initBorderGlow(m);dialogs.show(m,'邮箱联系')};
     $('#heroWechat').onclick=openWechat; $('#copyWechat').onclick=openWechat; $('#openEmail').onclick=openEmail;
+    document.querySelectorAll('#eyeContacts a[data-eye-contact]').forEach(link=>{link.href=profile[link.dataset.eyeContact]});
     const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(e=>io.observe(e));
     const clearMagnet=root=>(root||document).querySelectorAll('.char.hot,.char.warm,.char.soft').forEach(c=>c.classList.remove('hot','warm','soft'));
     document.addEventListener('pointerover',e=>{const ch=e.target.closest('.char');if(!ch)return;const group=ch.closest('.magtext');if(!group)return;clearMagnet(group);const chars=[...group.querySelectorAll('.char')];const i=chars.indexOf(ch);chars.forEach((c,idx)=>{const d=Math.abs(idx-i);if(d===0)c.classList.add('hot');else if(d===1)c.classList.add('warm');else if(d===2)c.classList.add('soft')})});

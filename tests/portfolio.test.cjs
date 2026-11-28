@@ -24,7 +24,7 @@ function boot({mobile = false, reduced = false, effects = false} = {}) {
   window.HTMLElement.prototype.getBoundingClientRect = function () {
     return {x:0, y:0, left:0, top:0, right:1200, bottom:600, width:1200, height:600};
   };
-  window.HTMLElement.prototype.getClientRects = function () { return [this.getBoundingClientRect()]; };
+  window.HTMLElement.prototype.getClientRects = function () { return this.closest('[hidden]') ? [] : [this.getBoundingClientRect()]; };
   window.HTMLElement.prototype.setPointerCapture = function (id) { this._pointer = id; };
   window.HTMLElement.prototype.hasPointerCapture = function (id) { return this._pointer === id; };
   window.HTMLElement.prototype.releasePointerCapture = function () { this._pointer = null; };
@@ -93,12 +93,12 @@ test('all work cards render, with posters and no initial video elements', () => 
 
 test('removed Motion projects stay absent while unmarked projects and counts remain correct', () => {
   const app = boot();
-  for (const id of [22, 25, 26, 27]) {
+  for (const id of [22, 23, 25, 26, 27]) {
     assert.equal(app.evaluate(`works.some(work => work.id === ${id})`), false);
     assert.equal(app.document.querySelector(`.work[data-id="${id}"]`), null);
   }
   const motionIds = [...app.document.querySelectorAll('#motion .work')].map(node => Number(node.dataset.id));
-  assert.deepEqual(motionIds, [21, 23, 24, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
+  assert.deepEqual(motionIds, [37, 21, 24, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
   assert.equal(app.document.querySelector('#motion .stat b').textContent, '12');
   app.dom.window.close();
 });
@@ -127,7 +127,7 @@ test('every gallery image has dimensions and local media exists', () => {
 
 test('closing a project pauses and releases its video; reopening recreates it', () => {
   const app = boot();
-  const button = app.document.querySelector('.work[data-id="23"]');
+  const button = app.document.querySelector('.work[data-id="24"]');
   button.focus(); button.click();
   const video = app.document.querySelector('#modal video');
   assert.equal(video.preload, 'none');
@@ -146,9 +146,9 @@ test('closing a project pauses and releases its video; reopening recreates it', 
 test('web-optimized Motion works open local compressed videos without preloading', () => {
   const app = boot();
   const added = app.evaluate('works.filter(work=>work.cover.startsWith("media/motion/"))');
-  assert.equal(added.length, 9);
-  assert.equal(new Set(added.map(work => work.cover)).size, 9);
-  assert.deepEqual(Array.from(added, work => work.id), [28, 29, 30, 31, 32, 33, 34, 35, 36]);
+  assert.equal(added.length, 10);
+  assert.equal(new Set(added.map(work => work.cover)).size, 10);
+  assert.deepEqual(Array.from(added, work => work.id), [37, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
   for (const work of added) {
     assert.equal(work.category, 'Motion');
     assert.match(work.cover, /^media\/motion\/[a-z-]+\.mp4$/);
@@ -369,5 +369,52 @@ test('floating eye integrates with the real page, styles, work/lightbox and cont
     assert.equal(eye.inert, false);
   }
   assert.equal(app.document.querySelectorAll('video').length, 0);
+  app.dom.window.close();
+});
+
+test('eye shortcuts reuse actual contact details and survive switching contact dialogs', () => {
+  const app = boot({effects:true});
+  const eye = app.document.getElementById('eyeTracker'), menu = app.document.getElementById('eyeContacts');
+  const open = () => eye.dispatchEvent(new app.window.MouseEvent('dblclick', {bubbles:true, cancelable:true}));
+  assert.equal(app.document.querySelector('#pageLoader .loader-content span').textContent, '\u6b63\u5728\u52a0\u8f7d\uff0c\u8bf7\u7a0d\u540e');
+  for (const link of menu.querySelectorAll('a')) {
+    assert.equal(link.href, app.evaluate(`profile.${link.dataset.eyeContact}`));
+    assert.equal(link.target, '_blank');
+    assert.equal(link.rel, 'noopener noreferrer');
+    assert.ok(fs.existsSync(path.join(root, link.querySelector('img').getAttribute('src'))));
+  }
+  open(); assert.equal(menu.hidden, false);
+  menu.querySelector('[data-eye-contact="wechat"]').click();
+  assert.equal(menu.hidden, true);
+  assert.match(app.document.querySelector('.wechat-id').textContent, /kongkongC4D/);
+  assert.ok(app.document.querySelector('.qr-frame img').getAttribute('src').endsWith('wechat-qr.webp'));
+  assert.equal(eye.parentElement.id, 'wechatModal');
+  open();
+  menu.querySelector('[data-eye-contact="email"]').click();
+  assert.equal(app.document.querySelector('.email-address').textContent, '3501903303@qq.com');
+  assert.equal(app.document.querySelector('.email-actions a').href, 'mailto:3501903303@qq.com');
+  assert.equal(eye.isConnected, true); assert.equal(menu.isConnected, true);
+  assert.equal(menu.parentElement.id, 'wechatModal');
+  app.key('Escape');
+  assert.equal(eye.parentElement, app.document.body);
+  assert.equal(menu.parentElement, app.document.body);
+  assert.equal(app.document.activeElement, eye);
+  app.document.querySelector('.work[data-id="1"]').click();
+  eye.focus(); open(); app.key('Escape');
+  assert.equal(menu.hidden, true);
+  assert.equal(app.document.getElementById('modal').classList.contains('open'), true);
+  app.key('Escape');
+  app.dom.window.close();
+});
+
+test('mower TVC is the Motion feature and the keyboard is retained in the grid below', () => {
+  const app = boot();
+  const featured = app.document.querySelector('#motion .work.featured');
+  assert.equal(featured.dataset.id, '37');
+  assert.equal(app.document.querySelector('#motion .work-grid .work').dataset.id, '21');
+  assert.equal(app.document.querySelector('#motion .section-hero img').getAttribute('src'), featured.querySelector('img').getAttribute('src'));
+  assert.equal(app.document.querySelectorAll('video').length, 0);
+  app.document.querySelector('#motion .work[data-id="21"]').click();
+  assert.ok(app.document.querySelector('#modal video').getAttribute('src').endsWith('%E5%B0%8F%E6%A0%B7%E9%A2%84%E8%A7%88.mp4'));
   app.dom.window.close();
 });

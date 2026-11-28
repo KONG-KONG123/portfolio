@@ -29,7 +29,7 @@ function fixture({width = 1440, height = 900, reduced = false, saved, canvas = t
     get() { return this.hasAttribute('inert'); },
     set(value) { this.toggleAttribute('inert', value); }
   });
-  win.HTMLElement.prototype.getClientRects = function () { return [this.getBoundingClientRect()]; };
+  win.HTMLElement.prototype.getClientRects = function () { return this.closest('[hidden]') ? [] : [this.getBoundingClientRect()]; };
   eye.setPointerCapture = id => { eye._pointer = id; };
   eye.hasPointerCapture = id => eye._pointer === id;
   eye.releasePointerCapture = () => { eye._pointer = null; };
@@ -134,6 +134,95 @@ test('invalid/unavailable storage and secondary pointers cannot break the floati
   f.dom.window.close();
 });
 
+test('pointer focus has no rectangular outline while keyboard focus retains a shape highlight', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
+  const p = f.pos();
+  f.pointer(f.eye, 'pointerdown', p.x + 20, p.y + 20);
+  assert.equal(f.doc.activeElement, f.eye);
+  assert.equal(f.eye.hasAttribute('data-pointer-focus'), true);
+  assert.equal(f.win.getComputedStyle(f.eye).outline, 'none');
+  assert.equal(f.eye.querySelector('.eye-body').matches('#eyeTracker:focus-visible:not([data-pointer-focus]) .eye-body'), false);
+  f.pointer(f.win, 'pointerup', p.x + 20, p.y + 20);
+  assert.equal(f.eye.hasAttribute('data-pointer-focus'), true);
+  f.press('ArrowLeft');
+  assert.equal(f.eye.hasAttribute('data-pointer-focus'), false);
+  assert.match(css, /#eyeTracker:focus-visible:not\(\[data-pointer-focus\]\) \.eye-body/);
+  stop(); f.dom.window.close();
+});
+
+test('double click toggles five contact buttons; outside click and Escape close without moving the eye', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
+  const menu = f.doc.getElementById('eyeContacts'), initial = f.pos();
+  const double = () => f.eye.dispatchEvent(new f.win.MouseEvent('dblclick', {bubbles:true, cancelable:true}));
+  double();
+  assert.equal(menu.hidden, false);
+  assert.equal(menu.querySelectorAll('[data-eye-contact]').length, 5);
+  assert.equal(f.eye.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(f.pos(), initial);
+  double(); assert.equal(menu.hidden, true);
+  double(); f.pointer(f.doc.body, 'pointerdown', 10, 10);
+  assert.equal(menu.hidden, true);
+  f.eye.focus(); f.press('Enter');
+  assert.equal(menu.hidden, false);
+  assert.equal(f.doc.activeElement, menu.querySelector('button'));
+  f.doc.activeElement.dispatchEvent(new f.win.KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true, cancelable:true}));
+  assert.equal(f.doc.activeElement.dataset.eyeContact, 'email');
+  f.doc.activeElement.dispatchEvent(new f.win.KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+  assert.equal(menu.hidden, true); assert.equal(f.doc.activeElement, f.eye);
+  stop(); f.dom.window.close();
+});
+
+test('mobile double tap opens once, while dragging or cancelled touches never open the contacts', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const f = fixture({width:390, height:844}), stop = startEyeTracker(f.eye, f.win);
+  const menu = f.doc.getElementById('eyeContacts');
+  const tap = () => {
+    const p = f.pos();
+    f.pointer(f.eye, 'pointerdown', p.x + 30, p.y + 30, {pointerType:'touch'});
+    f.pointer(f.win, 'pointerup', p.x + 30, p.y + 30, {pointerType:'touch'});
+  };
+  tap(); assert.equal(menu.hidden, true);
+  f.tick(150); tap(); assert.equal(menu.hidden, false);
+  f.eye.dispatchEvent(new f.win.MouseEvent('dblclick', {bubbles:true}));
+  assert.equal(menu.hidden, false, 'synthetic mobile dblclick must not toggle twice');
+  f.pointer(f.doc.body, 'pointerdown', 1, 1);
+  f.tick(600);
+  let p = f.pos();
+  f.pointer(f.eye, 'pointerdown', p.x, p.y, {pointerType:'touch'});
+  f.pointer(f.win, 'pointermove', p.x - 20, p.y - 20, {pointerType:'touch'});
+  f.tick(700);
+  f.pointer(f.win, 'pointerup', p.x - 20, p.y - 20, {pointerType:'touch'});
+  f.eye.dispatchEvent(new f.win.MouseEvent('dblclick', {bubbles:true}));
+  assert.equal(menu.hidden, true);
+  f.tick(600); tap();
+  p = f.pos();
+  f.pointer(f.eye, 'pointerdown', p.x + 30, p.y + 30, {pointerType:'touch'});
+  f.pointer(f.win, 'pointercancel', p.x + 30, p.y + 30, {pointerType:'touch'});
+  tap(); assert.equal(menu.hidden, true);
+  stop(); f.dom.window.close();
+});
+
+test('contact fan stays inside desktop/mobile viewport corners without overlapping itself or the eye', async () => {
+  const {contactPositions} = await source('eye-contacts');
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1440, 900]]) {
+    const size = width <= 640 ? 76 : 100;
+    const bounds = {left:16, top:16, right:width - size - 16, bottom:height - size - 16};
+    for (const x of [bounds.left, (bounds.left + bounds.right) / 2, bounds.right]) {
+      for (const y of [bounds.top, (bounds.top + bounds.bottom) / 2, bounds.bottom]) {
+        const points = contactPositions({x, y, size, bounds});
+        for (const [i, p] of points.entries()) {
+          assert.ok(p.x >= bounds.left - 0.01 && p.y >= bounds.top - 0.01);
+          assert.ok(p.x + 44 <= width - 16 + 0.01 && p.y + 44 <= height - 16 + 0.01);
+          assert.ok(p.x + 44 <= x || p.x >= x + size || p.y + 44 <= y || p.y >= y + size, `eye overlap: ${width} ${height} ${x} ${y} ${i}`);
+          for (const other of points.slice(i + 1)) assert.ok(Math.hypot(p.x - other.x, p.y - other.y) >= 48);
+        }
+      }
+    }
+  }
+});
+
 test('eye stays draggable inside nested dialogs and survives their content cleanup', async () => {
   const {startEyeTracker} = await source('eye-tracker');
   const f = fixture(), stop = startEyeTracker(f.eye, f.win);
@@ -227,4 +316,30 @@ test('render effect assets for visual inspection at desktop/mobile sizes', async
     stopEye(); stopLoader(); f.dom.window.close();
   }
   fs.writeFileSync(path.join(artifacts, 'effects-render.png'), output.toBuffer('image/png'));
+});
+
+test('render the five local contact icons around desktop/mobile eyes', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const output = createCanvas(640, 340), ctx = output.getContext('2d');
+  ctx.fillStyle = '#080808'; ctx.fillRect(0, 0, 640, 340);
+  for (const [column, width] of [1440, 390].entries()) {
+    const f = fixture({width}), stop = startEyeTracker(f.eye, f.win);
+    f.eye.dispatchEvent(new f.win.MouseEvent('dblclick', {bubbles:true}));
+    const offsetX = column * 320 + 320 - width, offsetY = 340 - f.win.innerHeight;
+    const svg = f.eye.querySelector('svg').outerHTML.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ').replace('class="eye-body"', 'fill="#292929" stroke="#494949" stroke-width="0.7"');
+    const eyeImage = await loadImage(Buffer.from(svg));
+    const size = width <= 640 ? 76 : 100;
+    ctx.drawImage(eyeImage, f.pos().x + offsetX, f.pos().y + offsetY, size, size);
+    for (const button of f.doc.querySelectorAll('[data-eye-contact]')) {
+      const x = parseFloat(button.style.left) + offsetX, y = parseFloat(button.style.top) + offsetY;
+      ctx.beginPath(); ctx.arc(x + 22, y + 22, 21.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#262626'; ctx.fill(); ctx.strokeStyle = '#505050'; ctx.stroke();
+      const icon = await loadImage(path.join(root, button.querySelector('img').getAttribute('src')));
+      ctx.drawImage(icon, x + 8, y + 8, 28, 28);
+    }
+    stop(); f.dom.window.close();
+  }
+  const artifacts = path.join(root, '.test-artifacts');
+  fs.mkdirSync(artifacts, {recursive:true});
+  fs.writeFileSync(path.join(artifacts, 'eye-contacts.png'), output.toBuffer('image/png'));
 });

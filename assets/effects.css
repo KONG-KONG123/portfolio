@@ -1,4 +1,4 @@
-#pageLoader[hidden], #eyeTracker[hidden] { display: none !important; }
+#pageLoader[hidden], #eyeTracker[hidden], #eyeContacts[hidden] { display: none !important; }
 
 #pageLoader {
   position: fixed !important;
@@ -14,6 +14,8 @@
 }
 
 #pageLoader.is-leaving { opacity: 0; pointer-events: none; }
+#pageLoader .loader-content { display: grid; justify-items: center; gap: 16px; }
+#pageLoader .loader-content span { color: #aaa; font: 400 14px/1.5 system-ui, sans-serif; letter-spacing: 0; }
 #pageLoader canvas { display: block; width: 64px; height: 64px; }
 @keyframes loader-failsafe { to { visibility: hidden; pointer-events: none; } }
 
@@ -49,13 +51,40 @@
 
 #eyeTracker svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 #eyeTracker .eye-body { fill: #292929; stroke: #494949; stroke-width: 0.7; }
-#eyeTracker:focus-visible { outline: 2px solid #ddd; outline-offset: 2px; }
+#eyeTracker:focus, #eyeTracker:focus-visible { outline: none; }
+#eyeTracker:focus-visible:not([data-pointer-focus]) .eye-body { stroke: #ddd; stroke-width: 2.4; }
 #eyeTracker.is-dragging { cursor: grabbing !important; }
 #eyeTracker.is-dragging .eye-body { fill: #353535; }
+
+#eyeContacts { position: fixed !important; inset: 0; z-index: 181; pointer-events: none; }
+#eyeContacts [data-eye-contact] {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #505050;
+  border-radius: 50%;
+  background: #262626;
+  box-shadow: 0 3px 12px #0006;
+  pointer-events: auto;
+  touch-action: manipulation !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: eye-contact-enter 180ms ease backwards;
+  animation-delay: calc(var(--contact-index) * 25ms);
+}
+#eyeContacts [data-eye-contact]:hover { background: #3b3b3b; border-color: #aaa; }
+#eyeContacts [data-eye-contact]:focus-visible { outline: 2px solid #ddd; outline-offset: 3px; }
+#eyeContacts img { display: block; width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+@keyframes eye-contact-enter { from { opacity: 0; transform: translateY(5px) scale(.85); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 640px) {
   #eyeTracker { --edge-gap: 10px; width: 76px; height: 76px; right: 12px; bottom: 70px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #pageLoader { transition: none; }
+  #eyeContacts [data-eye-contact] { animation: none; }
 }

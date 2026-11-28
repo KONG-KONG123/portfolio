@@ -1,4 +1,6 @@
 // Eye geometry adapted from Bencho Watcher. See THIRD_PARTY_NOTICES.txt.
+import {createEyeContacts} from './eye-contacts.mjs';
+
 const STORAGE_KEY = 'portfolio-eye-position-v1';
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
@@ -7,6 +9,7 @@ export function startEyeTracker(element, win = window) {
   const doc = element.ownerDocument;
   const eyes = [...element.querySelectorAll('[data-eye]')];
   const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
+  const contacts = createEyeContacts(element, win);
   const listeners = [];
   const on = (target, type, fn, options) => {
     target?.addEventListener(type, fn, options);
@@ -14,6 +17,7 @@ export function startEyeTracker(element, win = window) {
   };
   let position = null, bounds, x = 0, y = 0, size = 100, drag = null;
   let raf = 0, blinkTimer = 0, last = 0, blinkStart = null, disposed = false;
+  let lastTap = null, ignoreDoubleClickUntil = 0;
   const gaze = {x:0, y:0, vx:0, vy:0, tx:0, ty:0};
   try {
     const saved = JSON.parse(win.localStorage.getItem(STORAGE_KEY));
@@ -36,6 +40,7 @@ export function startEyeTracker(element, win = window) {
     element.style.left = `${x}px`;
     element.style.top = `${y}px`;
     element.style.right = element.style.bottom = 'auto';
+    contacts.place({x, y, size, bounds});
   }
 
   function measure() {
@@ -134,14 +139,26 @@ export function startEyeTracker(element, win = window) {
 
   function endDrag(event) {
     if (!drag || (event?.pointerId !== undefined && event.pointerId !== drag.id)) return;
-    const id = drag.id;
+    const {id, moved, pointerType} = drag;
     drag = null;
     element.classList.remove('is-dragging');
     if (element.hasPointerCapture?.(id)) element.releasePointerCapture(id);
-    remember();
+    if (moved) {
+      remember();
+      ignoreDoubleClickUntil = win.performance.now() + 500;
+    }
+    if (event?.type === 'pointerup' && !moved && pointerType === 'touch') {
+      const now = win.performance.now();
+      if (lastTap && now - lastTap.time < 360 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 24) {
+        contacts.toggle();
+        lastTap = null;
+        ignoreDoubleClickUntil = now + 500;
+      } else lastTap = {time:now, x:event.clientX, y:event.clientY};
+    } else lastTap = null;
   }
 
   function reset() {
+    contacts.close();
     endDrag();
     position = null;
     try { win.localStorage.removeItem(STORAGE_KEY); } catch {}
@@ -150,6 +167,7 @@ export function startEyeTracker(element, win = window) {
   }
 
   function visibility() {
+    contacts.close();
     win.cancelAnimationFrame(raf);
     win.clearTimeout(blinkTimer);
     raf = 0; last = 0; blinkStart = null;
@@ -165,12 +183,14 @@ export function startEyeTracker(element, win = window) {
     const host = top || doc.body;
     if (element.parentElement !== host) host.append(element);
     element.inert = false;
+    contacts.moveTo(host);
     endDrag();
   }
 
   on(element, 'pointerdown', event => {
     if (event.button !== 0 || event.isPrimary === false || drag) return;
-    drag = {id:event.pointerId, offsetX:event.clientX - x, offsetY:event.clientY - y};
+    element.setAttribute('data-pointer-focus', '');
+    drag = {id:event.pointerId, pointerType:event.pointerType, startX:event.clientX, startY:event.clientY, offsetX:event.clientX - x, offsetY:event.clientY - y, moved:false};
     element.setPointerCapture?.(event.pointerId);
     element.classList.add('is-dragging');
     element.focus({preventScroll:true});
@@ -179,18 +199,35 @@ export function startEyeTracker(element, win = window) {
     center();
   });
   on(win, 'pointermove', event => {
-    if (drag && event.pointerId === drag.id) place(event.clientX - drag.offsetX, event.clientY - drag.offsetY);
+    if (drag && event.pointerId === drag.id) {
+      if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 5) {
+        drag.moved = true;
+        lastTap = null;
+        ignoreDoubleClickUntil = win.performance.now() + 500;
+      }
+      if (drag.moved) place(event.clientX - drag.offsetX, event.clientY - drag.offsetY);
+    }
     else aim(event);
   }, {passive:true});
   on(win, 'pointerup', endDrag);
   on(win, 'pointercancel', endDrag);
   on(element, 'lostpointercapture', endDrag);
-  on(element, 'dblclick', reset);
-  on(element, 'click', event => { event.stopPropagation(); blink(); });
+  on(element, 'dblclick', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (win.performance.now() >= ignoreDoubleClickUntil) contacts.toggle();
+  });
+  on(element, 'click', event => {
+    event.stopPropagation();
+    if (event.detail === 0) contacts.toggle(true);
+    else blink();
+  });
+  on(doc, 'keydown', () => element.removeAttribute('data-pointer-focus'), true);
   on(element, 'keydown', event => {
     const delta = event.shiftKey ? 40 : 10;
     const moves = {ArrowLeft:[-delta, 0], ArrowRight:[delta, 0], ArrowUp:[0, -delta], ArrowDown:[0, delta]};
-    if (event.key === 'Home') reset();
+    if (event.key === 'Enter' || event.key === ' ') contacts.toggle(true);
+    else if (event.key === 'Home') reset();
     else if (moves[event.key]) { const [dx, dy] = moves[event.key]; place(x + dx, y + dy); remember(); }
     else return;
     event.preventDefault();
@@ -212,6 +249,7 @@ export function startEyeTracker(element, win = window) {
   scheduleBlink();
   return () => {
     disposed = true;
+    contacts.destroy();
     endDrag();
     listeners.forEach(remove => remove());
     win.cancelAnimationFrame(raf);
