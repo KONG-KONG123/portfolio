@@ -2,6 +2,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const {createHash} = require('node:crypto');
+const {pathToFileURL} = require('node:url');
 const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
 
@@ -477,14 +479,17 @@ test('each entry links all five sections in order and marks its own link as curr
   }
 });
 
-test('the NOTHING frame resolves to the bundled Phone (2) Pro project', () => {
-  const document = JSDOM.fragment(fs.readFileSync(path.join(root, 'nothing.html'), 'utf8'));
+test('the NOTHING frame loads the complete Chinese edition with a matching cache version', () => {
+  const entry = path.join(root, 'nothing.html');
+  const document = JSDOM.fragment(fs.readFileSync(entry, 'utf8'));
   const frame = document.querySelector('main iframe');
   assert.equal(frame.title, 'NOTHING Phone (2) Pro');
-  const project = fs.readFileSync(path.join(root, frame.getAttribute('src')), 'utf8');
-  assert.match(project, /id="phone-cover"/);
-  assert.match(project, /data-offline-widget="compare"/);
-  assert.match(project, /data-offline-widget="portraits"/);
+  assert.equal(frame.lang, 'zh-CN');
+  const url = new URL(frame.getAttribute('src'), pathToFileURL(entry));
+  const source = fs.readFileSync(url);
+  assert.equal(url.searchParams.get('v'), createHash('sha256').update(source).digest('hex').slice(0, 8));
+  const chapters = Array.from(source.toString('utf8').matchAll(/<section id="s(\d{2})"/g), match => Number(match[1]));
+  assert.deepEqual(chapters, Array.from({length: 23}, (_, i) => i + 1));
 });
 
 test('the NOTHING entry sizes the project even before external stylesheets load', () => {
