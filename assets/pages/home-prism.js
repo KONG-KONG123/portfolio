@@ -74,6 +74,9 @@
 
   let W = 0, H = 0, DPR = 1, stageX = 0, stageW = 0, portrait = false;
   let sealScale = 1, tagScale = 1, presenceX = 0;
+  let logoW = 0, logoH = 0, logoTop = 0;
+  let gridPitch = 0, gridInk, gridEngaged = false, gridAmount = 0, gridX = 0.5, gridY = 0.5;
+  const keyboardSeal = sceneItems.find(item => item.id === 'seal1');
   const motionSeal = sceneItems.find(item => item.id === 'seal3');
   let mx = 1, my = 0.53, tx = mx, ty = my, radius = 0.175, targetRadius = radius;
   let pointerId = null, hovered = null, dragged = null, resizing = false, moved = false;
@@ -82,14 +85,12 @@
   let drawGlass = null, suppressContextUntil = 0;
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
   const portraitPositions = {
-    seal1:[.40,.235], seal2:[.90,.46], seal3:[.04,.86], seal4:[.64,.68],
+    seal1:[.40,.225], seal2:[.90,.46], seal3:[.04,.86], seal4:[.64,.68],
     tag1:[.76,.205], tag2:[.64,.414], tag3:[.21,.485], tag4:[.78,.885]
   };
 
   function itemBasePos(it) {
-    const [x, y] = portrait ? portraitPositions[it.id] : [it.sx, it.sy];
-    const inset = it.kind === 'seal' ? it.rBase * sealScale + 8 : 0;
-    return {x:clamp(stageX + stageW * x, inset, W - inset) + it.dx, y:H * y + it.dy};
+    return {x:it.restX + it.dx, y:it.restY + it.dy};
   }
 
   function paintStaticBg() {
@@ -160,6 +161,51 @@
     bgCtx.textAlign = 'left';
   }
 
+  // Only lines within reach of the pointer need curved segments.
+  function traceGridAxis(across, along, origin, pointerAcross, pointerAlong, reach) {
+    const first = (Math.floor((origin % gridPitch) * DPR) + .5) / DPR;
+    for (let at = first; at < across; at += gridPitch) {
+      tctx.moveTo(at, -reach);
+      const delta = pointerAcross - at;
+      if (gridAmount > 0 && Math.abs(delta) < reach) {
+        const weight = 1 - (delta / reach) ** 2;
+        const half = reach * Math.sqrt(weight);
+        const bend = at + delta * .18 * weight * weight * gridAmount;
+        tctx.lineTo(at, pointerAlong - half);
+        tctx.bezierCurveTo(at, pointerAlong - half / 2, bend, pointerAlong - half / 2, bend, pointerAlong);
+        tctx.bezierCurveTo(bend, pointerAlong + half / 2, at, pointerAlong + half / 2, at, pointerAlong + half);
+      }
+      tctx.lineTo(at, along + reach);
+    }
+  }
+
+  function drawFineGrid() {
+    const x = gridX * W, y = gridY * H;
+    const reach = clamp(Math.min(W, H) * .245, 88, 270);
+    tctx.beginPath();
+    traceGridAxis(W, H, stageX + gridPitch / 2, x, y, reach);
+    tctx.save();
+    tctx.transform(0, 1, 1, 0, 0, 0);
+    traceGridAxis(H, W, H * .11 + gridPitch / 2, y, x, reach);
+    tctx.restore();
+    tctx.lineWidth = .85;
+    tctx.strokeStyle = gridInk;
+    tctx.stroke();
+    if (gridAmount <= 0) return;
+
+    const light = tctx.createRadialGradient(x, y, 0, x, y, reach);
+    light.addColorStop(0, 'rgba(225,226,225,.05)');
+    light.addColorStop(1, 'rgba(225,226,225,0)');
+    const bounds = new Path2D();
+    bounds.rect(x - reach, y - reach, reach * 2, reach * 2);
+    tctx.save();
+    tctx.clip(bounds);
+    tctx.globalAlpha = gridAmount;
+    tctx.strokeStyle = light;
+    tctx.stroke();
+    tctx.restore();
+  }
+
   function roundRectPath(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -185,7 +231,7 @@
   }
 
   function drawSeal(ctx, it, px, py) {
-    const r = it.rBase * sealScale;
+    const r = it.radius;
     ctx.save();
     ctx.translate(px + it.mx, py + it.my);
     ctx.scale(it.scale, it.scale);
@@ -324,6 +370,7 @@
   function renderPosterScene(nowSec) {
     tctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     tctx.drawImage(bgCanvas, 0, 0, W, H);
+    drawFineGrid();
 
     const offX = (mx - 0.5) * 18;
     const offY = (my - 0.5) * 12;
@@ -377,11 +424,9 @@
       }
     };
 
-    const logoW = stageW * (portrait ? 0.88 : 0.77);
     const logoScale = logoW / 962;
-    const logoH = 112 * logoScale;
     const logoX = stageX * 0.8 - offX * 0.45;
-    const logoY = H * 0.34 - logoH - offY * 0.35;
+    const logoY = logoTop - offY * 0.35;
     tctx.save();
     tctx.translate(logoX, logoY);
     tctx.scale(logoScale, logoScale);
@@ -611,6 +656,30 @@
     sizeLabel.textContent = 'Lens Ø ' + Math.round(targetRadius * 2 * H) + 'px';
   }
 
+  function placePosterItems(metaBottom) {
+    for (const it of sceneItems) {
+      const [x, y] = portrait ? portraitPositions[it.id] : [it.sx, it.sy];
+      if (it.kind === 'seal') it.radius = it.rBase * sealScale;
+      const inset = it.kind === 'seal' ? it.radius + 8 : 0;
+      it.restX = clamp(stageX + stageW * x, inset, W - inset);
+      it.restY = H * y;
+      it.dx = it.dy = 0;
+    }
+
+    const top = Math.max(0, metaBottom - field.getBoundingClientRect().top) + 7;
+    const room = logoTop - top - 5;
+    if (room >= 36) {
+      keyboardSeal.radius = Math.min(keyboardSeal.radius, room / 2);
+      keyboardSeal.restY = clamp(keyboardSeal.restY, top + keyboardSeal.radius, logoTop - keyboardSeal.radius - 5);
+    } else {
+      // A shallow landscape viewport has more room beyond the wordmark than above it.
+      keyboardSeal.radius = Math.min(keyboardSeal.radius, Math.max(18, H * .065));
+      keyboardSeal.restX = W - Math.max(stageX * .58, keyboardSeal.radius + 8);
+      keyboardSeal.restY = Math.max(top + keyboardSeal.radius, Math.min(keyboardSeal.restY, logoTop));
+    }
+    presenceX = motionSeal.restX + motionSeal.radius + 8;
+  }
+
   function sizePoster() {
     const width = field.clientWidth, height = field.clientHeight;
     if (!width || !height) return;
@@ -621,15 +690,23 @@
       targetRadius = radius = nextPortrait ? Math.min(.175, width / height * .18) : .175;
     }
     W = width; H = height; DPR = ratio; portrait = nextPortrait;
-    stageW = hero.querySelector('.prism-top').getBoundingClientRect().width;
+    const meta = hero.querySelector('.prism-top').getBoundingClientRect();
+    stageW = meta.width;
     stageX = (W - stageW) / 2;
     sealScale = clamp(stageW / (portrait ? 860 : 1280), portrait ? .42 : .84, 1.32);
     tagScale = clamp(stageW / (portrait ? 780 : 1300), portrait ? .46 : .86, 1.28);
-    for (const it of sceneItems) { it.dx = 0; it.dy = 0; }
-    // Anchor the ampersand beside the resting seal so dragging it leaves the type in place.
-    presenceX = itemBasePos(motionSeal).x + motionSeal.rBase * sealScale + 8;
+    logoW = stageW * (portrait ? .88 : .77);
+    logoH = logoW * 112 / 962;
+    logoTop = H * .34 - logoH;
+    placePosterItems(meta.bottom);
     poster.width = Math.round(W * DPR);
     poster.height = Math.round(H * DPR);
+    tctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    gridPitch = Math.round(clamp(Math.min(W, H) * .052, 28, 54) * DPR) / DPR;
+    gridInk = tctx.createRadialGradient(W * .5, H * .49, 0, W * .5, H * .49, Math.hypot(W, H) * .55);
+    gridInk.addColorStop(0, 'rgba(222,224,224,.058)');
+    gridInk.addColorStop(.65, 'rgba(222,224,224,.038)');
+    gridInk.addColorStop(1, 'rgba(222,224,224,.016)');
     paintStaticBg();
     sizeText();
     dirty = true;
@@ -646,7 +723,10 @@
     const vx = (tx - mx) * step, vy = (ty - my) * step;
     mx += vx; my += vy;
     radius += (targetRadius - radius) * step;
-    let moving = Math.abs(tx - mx) + Math.abs(ty - my) + Math.abs(targetRadius - radius) > .0004;
+    if (gridEngaged) { gridX = mx; gridY = my; }
+    const gridDelta = (gridEngaged && !motion.matches ? 1 : 0) - gridAmount;
+    gridAmount += Math.abs(gridDelta) < .004 || motion.matches ? gridDelta : gridDelta * (1 - Math.exp(-10 * dt));
+    let moving = Math.abs(tx - mx) + Math.abs(ty - my) + Math.abs(targetRadius - radius) > .0004 || gridDelta !== 0;
     for (const it of sceneItems) {
       const pos = itemBasePos(it);
       const dx = mx * W - pos.x, dy = my * H - pos.y;
@@ -693,7 +773,7 @@
         if (it.kind !== kind) continue;
         const pos = itemBasePos(it), dx = x - pos.x - it.mx, dy = y - pos.y - it.my;
         if (kind === 'seal') {
-          if (Math.hypot(dx, dy) <= it.rBase * sealScale * it.scale) return it;
+          if (Math.hypot(dx, dy) <= it.radius * it.scale) return it;
         } else {
           const c = Math.cos(it.rot), s = Math.sin(it.rot);
           if (Math.abs(dx*c + dy*s) <= it.w * tagScale * it.scale / 2 &&
@@ -707,6 +787,7 @@
   function aim(event) {
     const rect = field.getBoundingClientRect();
     const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    gridEngaged = x >= 0 && x <= W && y >= 0 && y <= H;
     if (resizing) {
       targetRadius = clamp(initialRadius + ((x-downX) - (y-downY)*.6) / H * .65, .055, .46);
       sizeText();
@@ -748,6 +829,10 @@
   }, {passive:true});
 
   function release(event) {
+    if (event.type === 'blur' || event.type === 'pointercancel' || event.pointerType === 'touch') {
+      gridEngaged = false;
+      requestPaint();
+    }
     if (pointerId === null || (event.pointerId != null && event.pointerId !== pointerId)) return;
     const link = event.type === 'pointerup' && !moved && dragged?.href;
     if (resizing) suppressContextUntil = performance.now() + 350;
@@ -770,6 +855,7 @@
   });
   field.addEventListener('pointerleave', () => {
     if (pointerId !== null || motion.matches) return;
+    gridEngaged = false;
     tx = 1; ty = .53; hovered = null;
     field.style.cursor = '';
     dirty = true;
@@ -786,7 +872,11 @@
   function suspendOrPaint() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
-    if (document.hidden || !visible) return;
+    if (document.hidden || !visible) {
+      gridEngaged = false;
+      gridAmount = 0;
+      return;
+    }
     dirty = true;
     requestPaint();
   }
