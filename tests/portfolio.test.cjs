@@ -78,13 +78,14 @@ function boot({mobile = false, reduced = false, effects = false} = {}) {
 test('all work cards render, with posters and no initial video elements', () => {
   const app = boot();
   assert.equal(app.document.querySelectorAll('.work').length, app.evaluate('works.length'));
-  assert.equal(app.evaluate('works.length'), 32);
+  assert.equal(app.evaluate('works.length'), 28);
   assert.equal(app.document.querySelectorAll('video').length, 0);
   const videos = app.evaluate('works.filter(w=>isVideo(w.cover))');
   assert.equal(videos.length, 11);
   for (const work of videos) {
     const image = app.document.querySelector(`.work[data-id="${work.id}"] img`);
-    assert.match(image.getAttribute('src'), /^_posters\//);
+    if (work.poster) assert.equal(image.getAttribute('src'), work.poster);
+    else assert.match(image.getAttribute('src'), /^_posters\//);
     assert.ok(Number(image.getAttribute('width')) > 0);
     assert.equal(image.loading || image.getAttribute('loading'), 'lazy');
   }
@@ -156,7 +157,8 @@ test('web-optimized Motion works open local compressed videos without preloading
     const button = app.document.querySelector(`#motion .work[data-id="${work.id}"]`);
     assert.ok(button);
     const preview = button.querySelector('img');
-    assert.match(preview.getAttribute('src'), /^_posters\//);
+    if (work.poster) assert.equal(preview.getAttribute('src'), work.poster);
+    else assert.match(preview.getAttribute('src'), /^_posters\//);
     assert.equal(preview.getAttribute('loading'), 'lazy');
     assert.ok(fs.statSync(path.join(root, preview.getAttribute('src'))).size < 150_000);
     button.focus(); button.click();
@@ -345,7 +347,7 @@ test('floating eye integrates with the real page, styles, work/lightbox and cont
   assert.equal(styles.position, 'fixed');
   assert.equal(styles.width, '100px');
   assert.equal(styles.backgroundColor, 'rgba(0, 0, 0, 0)');
-  assert.equal(app.document.querySelectorAll('.work').length, 32);
+  assert.equal(app.document.querySelectorAll('.work').length, 28);
   app.document.querySelector('.work[data-id="1"]').click();
   assert.equal(eye.parentElement.id, 'modal');
   eye.focus();
@@ -407,14 +409,99 @@ test('eye shortcuts reuse actual contact details and survive switching contact d
   app.dom.window.close();
 });
 
-test('mower TVC is the Motion feature and the keyboard is retained in the grid below', () => {
+test('mower TVC uses the supplied cover and is the first regular Motion card, followed by the keyboard', () => {
   const app = boot();
-  const featured = app.document.querySelector('#motion .work.featured');
-  assert.equal(featured.dataset.id, '37');
-  assert.equal(app.document.querySelector('#motion .work-grid .work').dataset.id, '21');
-  assert.equal(app.document.querySelector('#motion .section-hero img').getAttribute('src'), featured.querySelector('img').getAttribute('src'));
+  assert.equal(app.document.querySelector('#motion .work.featured'), null);
+  const cards = app.document.querySelectorAll('#motion .work-grid .work');
+  assert.equal(cards[0].dataset.id, '37');
+  assert.equal(cards[1].dataset.id, '21');
+  const poster = 'assets/covers/mower-ai-tvc.webp';
+  assert.equal(cards[0].querySelector('img').getAttribute('src'), poster);
+  assert.equal(app.document.querySelector('#motion .section-hero img').getAttribute('src'), poster);
+  cards[0].click();
+  assert.equal(app.document.querySelector('#modal video').getAttribute('poster'), poster);
+  assert.equal(app.document.querySelector('#modal video').preload, 'none');
+  app.key('Escape');
   assert.equal(app.document.querySelectorAll('video').length, 0);
   app.document.querySelector('#motion .work[data-id="21"]').click();
   assert.ok(app.document.querySelector('#modal video').getAttribute('src').endsWith('%E5%B0%8F%E6%A0%B7%E9%A2%84%E8%A7%88.mp4'));
+  app.dom.window.close();
+});
+
+test('all categories use regular grids, with the selected removals and AIGC collection in its new slot', () => {
+  for (const mobile of [false, true]) {
+    const app = boot({mobile});
+    assert.equal(app.document.querySelectorAll('.work.featured').length, 0);
+    assert.equal(app.document.querySelectorAll('.work-grid > .work').length, 28);
+    for (const id of [5, 7, 10, 14]) {
+      assert.equal(app.evaluate(`works.some(work => work.id === ${id})`), false);
+      assert.equal(app.document.querySelector(`.work[data-id="${id}"]`), null);
+    }
+    const ids = section => [...app.document.querySelectorAll(`#${section} .work-grid > .work`)].map(node => Number(node.dataset.id));
+    assert.deepEqual(ids('rendering'), [1, 2, 3, 4, 6, 8, 9]);
+    assert.deepEqual(ids('aigc'), [12, 13, 11, 15, 16, 17, 18, 19, 20]);
+    assert.equal(app.document.querySelector('#rendering .stat b').textContent, '07');
+    assert.equal(app.document.querySelector('#aigc .stat b').textContent, '09');
+    app.document.querySelector('.work[data-id="11"]').click();
+    assert.equal(app.document.querySelectorAll('#modal .gallery img').length, 7);
+    app.dom.window.close();
+  }
+});
+
+test('floating contact buttons use the corrected mail and WeChat symbols', () => {
+  const app = boot();
+  for (const [type, asset] of [['email', 'contact-mail.svg'], ['wechat', 'contact-wechat.svg']]) {
+    const img = app.document.querySelector(`#eyeContacts [data-eye-contact="${type}"] img`);
+    assert.equal(img.getAttribute('src'), `logo/${asset}`);
+    assert.equal(img.classList.contains('contact-symbol'), true);
+    const source = fs.readFileSync(path.join(root, 'logo', asset), 'utf8');
+    assert.match(source, /viewBox="0 0 24 24"/);
+    assert.doesNotMatch(source, /<script|<foreignObject|https?:\/\/(?!www\.w3\.org)/);
+  }
+  app.dom.window.close();
+});
+
+test('keyboard collection preserves original media and merges selected KICK and Air 75 HE images in a curated order', () => {
+  const app = boot();
+  const work = app.evaluate('works.find(work => work.id === 8)');
+  assert.equal(work.title, '键盘零散');
+  assert.equal(work.cover, '作品集文件/ec6456226552503.webp');
+  const expected = [
+    'ec6456226552503.webp', '场景23-1.webp', '国内预热二_50000_(0-00-00-03).webp',
+    'oi场景0000_(0-00-00-00.webp', '场景_0000_(0-00-00-00)_3.webp', '场景lv_1-10000_(0-00-00-00).webp',
+    '场景.webp', '详情角度30000_(0-00-00-00).webp', '场景2_0000_(0-00-00-00)_拷贝.webp', '场景 1.webp',
+    '沙漠0058_(0-00-00-00).webp', '促销海报0000_(0-00-00-00).webp', '平铺2.webp', '热卖型号_0000_(0-00-00-00).webp',
+    '宣发0068_(0-00-00-00).webp', '正试图3.webp', 'G80主图粉色Z0000_拷贝.webp', '场景0000_(0-00-00-00) 1.webp',
+    '931275b8f0b47ae8a7429e080a624de.webp', '场景0001_(0-00-00-00).webp', '场景20000_(0-00-00-00).webp', '场景0000_(0-00-00-00).webp',
+    '手托上2-10000_(0-00-00-00).webp', '手托.webp', '国内预热SAN__0000_(0-00-00-00)_5.webp', '预热拆解轴体0007_(0-00-00-00)2.webp',
+    '轴体pro0000_(0-00-00-00).webp', '轴体gaming0000_(0-00-00-00).webp', '熊猫轴主图0000_(0-00-00-00).webp',
+    '熊猫矮轴0000_(0-00-00-00).webp', '熊猫矮轴主图00000024_(0-00-00-00).webp', '熊猫轴盒子主图_0000_(0-00-00-00).webp',
+    '80d4b460c6c624fb976b71fde99c20da_raw.mp4'
+  ];
+  assert.deepEqual(Array.from(work.images, src => decodeURIComponent(src).split('/').pop()), expected);
+  assert.equal(new Set(work.images).size, expected.length);
+  const air = app.evaluate('works.find(work => work.id === 6)');
+  for (const src of air.images.slice(0, 5)) assert.ok(work.images.includes(src), src);
+  const button = app.document.querySelector('.work[data-id="8"]');
+  assert.equal(button.querySelector('img').getAttribute('src'), work.cover);
+  button.click();
+  assert.equal(app.document.querySelector('#modal .modal-hero img').getAttribute('src'), work.cover);
+  assert.deepEqual([...app.document.querySelectorAll('#modal .gallery img, #modal .gallery video')].map(el => el.getAttribute('src')), Array.from(work.images.slice(1)));
+  assert.equal(app.document.querySelector('#modal .gallery video').preload, 'none');
+  app.document.querySelector('#modal .gallery [data-lightbox-src]').click();
+  assert.equal(app.document.querySelector('#lightbox img').getAttribute('src'), air.cover);
+  app.dom.window.close();
+});
+
+test('floating contacts have no outer circles and retain full-size hit targets', () => {
+  const app = boot({effects:true});
+  for (const button of app.document.querySelectorAll('#eyeContacts [data-eye-contact]')) {
+    const style = app.window.getComputedStyle(button);
+    assert.equal(style.width, '44px');
+    assert.equal(style.height, '44px');
+    assert.equal(style.backgroundColor, 'rgba(0, 0, 0, 0)');
+    assert.equal(style.borderTopWidth, '0px');
+    assert.equal(style.boxShadow, 'none');
+  }
   app.dom.window.close();
 });

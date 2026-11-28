@@ -332,10 +332,11 @@ test('render the five local contact icons around desktop/mobile eyes', async () 
     ctx.drawImage(eyeImage, f.pos().x + offsetX, f.pos().y + offsetY, size, size);
     for (const button of f.doc.querySelectorAll('[data-eye-contact]')) {
       const x = parseFloat(button.style.left) + offsetX, y = parseFloat(button.style.top) + offsetY;
-      ctx.beginPath(); ctx.arc(x + 22, y + 22, 21.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#262626'; ctx.fill(); ctx.strokeStyle = '#505050'; ctx.stroke();
-      const icon = await loadImage(path.join(root, button.querySelector('img').getAttribute('src')));
-      ctx.drawImage(icon, x + 8, y + 8, 28, 28);
+      const img = button.querySelector('img'), symbol = img.classList.contains('contact-symbol');
+      const icon = await loadImage(path.join(root, img.getAttribute('src')));
+      ctx.filter = symbol ? 'brightness(0) invert(1)' : 'none';
+      ctx.drawImage(icon, x + (symbol ? 10 : 8), y + (symbol ? 10 : 8), symbol ? 24 : 28, symbol ? 24 : 28);
+      ctx.filter = 'none';
     }
     stop(); f.dom.window.close();
   }

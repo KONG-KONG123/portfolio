@@ -28,13 +28,14 @@ def main():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     works = read_data(html, "works")
     poster_times = {unquote(work["cover"]):work.get("posterTime", 2) for work in works}
+    poster_overrides = {unquote(work["cover"]):unquote(work["poster"]) for work in works if work.get("poster")}
     target = ROOT / "assets" / "media-info.js"
     previous = {}
     if target.exists():
         previous = json.loads(target.read_text(encoding="utf-8").split("window.PORTFOLIO_MEDIA=", 1)[1].strip().removesuffix(";"))
     sources = set()
     for work in works:
-        sources.update(filter(None, [work.get("cover"), work.get("detailCover")]))
+        sources.update(filter(None, [work.get("cover"), work.get("detailCover"), work.get("poster")]))
         sources.update(work.get("images", []))
     sources.update(re.findall(r"(?:sectionHeroCover|wechatQR)[:=]'([^']+)'", html))
     ffmpeg = shutil.which("ffmpeg")
@@ -48,6 +49,14 @@ def main():
         if not path.is_relative_to(ROOT):
             raise ValueError("Media path is outside the project: " + src)
         if path.suffix.lower() in {".mp4", ".webm", ".mov"}:
+            if src in poster_overrides:
+                poster = (ROOT / poster_overrides[src]).resolve(strict=True)
+                if not poster.is_relative_to(ROOT):
+                    raise ValueError("Poster path is outside the project: " + str(poster))
+                with Image.open(poster) as image:
+                    metadata[src] = {"width":image.width, "height":image.height,
+                                     "poster":poster.relative_to(ROOT).as_posix()}
+                continue
             poster = POSTERS / (hashlib.sha256(src.encode()).hexdigest()[:16] + ".webp")
             poster_time = poster_times.get(src, 2)
             if (not poster.exists() or poster.stat().st_mtime < path.stat().st_mtime or

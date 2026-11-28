@@ -65,10 +65,10 @@
   height: 44px;
   padding: 0;
   margin: 0;
-  border: 1px solid #505050;
-  border-radius: 50%;
-  background: #262626;
-  box-shadow: 0 3px 12px #0006;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
   pointer-events: auto;
   touch-action: manipulation !important;
   cursor: pointer;
@@ -76,9 +76,11 @@
   animation: eye-contact-enter 180ms ease backwards;
   animation-delay: calc(var(--contact-index) * 25ms);
 }
-#eyeContacts [data-eye-contact]:hover { background: #3b3b3b; border-color: #aaa; }
+#eyeContacts [data-eye-contact]:hover img { transform: scale(1.12); }
+#eyeContacts [data-eye-contact]:active img { transform: scale(.96); }
 #eyeContacts [data-eye-contact]:focus-visible { outline: 2px solid #ddd; outline-offset: 3px; }
-#eyeContacts img { display: block; width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+#eyeContacts img { display: block; width: 28px; height: 28px; object-fit: contain; pointer-events: none; transition: transform 150ms ease; filter: drop-shadow(0 1px 2px #0008); }
+#eyeContacts .contact-symbol { width: 24px; height: 24px; filter: brightness(0) invert(1) drop-shadow(0 1px 2px #0008); }
 @keyframes eye-contact-enter { from { opacity: 0; transform: translateY(5px) scale(.85); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 640px) {
@@ -87,4 +89,5 @@
 @media (prefers-reduced-motion: reduce) {
   #pageLoader { transition: none; }
   #eyeContacts [data-eye-contact] { animation: none; }
+  #eyeContacts img { transition: none; }
 }
