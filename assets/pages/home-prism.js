@@ -210,7 +210,7 @@
     if (gridAmount <= 0) return;
 
     const light = tctx.createRadialGradient(x, y, 0, x, y, reach);
-    light.addColorStop(0, 'rgba(225,226,225,.05)');
+    light.addColorStop(0, 'rgba(225,226,225,.065)');
     light.addColorStop(1, 'rgba(225,226,225,0)');
     const bounds = new Path2D();
     bounds.rect(x - reach, y - reach, reach * 2, reach * 2);
@@ -718,11 +718,11 @@
     poster.width = Math.round(W * DPR);
     poster.height = Math.round(H * DPR);
     tctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    gridPitch = Math.round(clamp(Math.min(W, H) * .052, 28, 54) * DPR) / DPR;
+    gridPitch = Math.round(clamp(Math.min(W, H) * .026, 14, 27) * DPR) / DPR;
     gridInk = tctx.createRadialGradient(W * .5, H * .49, 0, W * .5, H * .49, Math.hypot(W, H) * .55);
-    gridInk.addColorStop(0, 'rgba(222,224,224,.058)');
-    gridInk.addColorStop(.65, 'rgba(222,224,224,.038)');
-    gridInk.addColorStop(1, 'rgba(222,224,224,.016)');
+    gridInk.addColorStop(0, 'rgba(222,224,224,.092)');
+    gridInk.addColorStop(.65, 'rgba(222,224,224,.062)');
+    gridInk.addColorStop(1, 'rgba(222,224,224,.028)');
     paintStaticBg();
     sizeText();
     dirty = true;

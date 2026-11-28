@@ -311,8 +311,9 @@ body::after{
 }
 .manifesto .eyebrow{display:inline-block;margin-bottom:28px}
 .manifesto h2{
-  font-size:clamp(46px,6.8vw,108px);font-weight:300;letter-spacing:-.045em;line-height:1.04;
+  font-size:clamp(46px,6.8vw,104px);font-weight:300;letter-spacing:-.045em;line-height:1.04;
 }
+.manifesto h2 span,.manifesto h2 em{display:inline-block}
 .manifesto h2 em{font-style:normal;color:var(--mute);font-weight:250}
 .manifesto .en-tag{
   margin-top:18px;font-size:clamp(16px,1.4vw,22px);font-weight:300;color:rgba(245,244,240,.72);letter-spacing:.04em
