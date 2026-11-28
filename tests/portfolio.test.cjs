@@ -153,15 +153,17 @@ test('nested dialogs trap focus, retain lightbox controls, and restore the opene
   app.dom.window.close();
 });
 
-test('home keeps its stills and navigation usable with reduced motion', () => {
+test('the brand poster has a responsive cover and native navigation with reduced motion', () => {
   const app = boot({page:'home', reduced:true, mobile:true});
-  const film = app.document.querySelector('#ovMowerVid');
-  app.visible(app.document.querySelector('#overture'), true);
-  app.visible(film, true);
-  assert.equal(film.paused, true);
-  assert.ok(film.getAttribute('poster'));
-  app.document.querySelector('[data-ov-btn="3"]').click();
-  assert.equal(app.document.querySelector('.ov-clip.on').dataset.ov, '3');
+  const poster = app.document.querySelector('#overture');
+  assert.match(poster.querySelector('h1').textContent, /KONGKONG.*Visual Craft & Presence/);
+  assert.equal(poster.querySelector('[data-opening-art]').getAttribute('fetchpriority'), 'high');
+  for (const ref of [poster.querySelector('picture img').getAttribute('src'), poster.querySelector('picture source').srcset]) {
+    assert.ok(fs.existsSync(path.join(root, ref)), ref);
+  }
+  assert.deepEqual([...poster.querySelectorAll('nav a')].map(a => a.getAttribute('href')), ['keyboards.html','aigc.html','motion.html']);
+  assert.ok(app.document.querySelector(poster.querySelector('.prism-scroll').hash));
+  assert.equal(poster.querySelector('video'), null);
   assert.equal(app.document.querySelector('#contact .closing-btn[href^="mailto:"]').href, 'mailto:3501903303@qq.com');
   assert.equal(app.frames.size, 0);
   app.dom.window.close();
@@ -189,21 +191,19 @@ test('visibility lifecycle stops on scroll, hidden tab, dialog and reduced-motio
   app.dom.window.close();
 });
 
-test('opening controls update the caption and play only the visible selected film', () => {
+test('the gallery below the poster plays only the visible selected film', () => {
   const app = boot({page:'home'});
   const {document} = app;
-  const clips = Array.from(document.querySelectorAll('.ov-clip'));
-  const first = clips[0].querySelector('video'), third = clips[2].querySelector('video');
-  assert.equal(clips.length, 4);
+  const slides = document.querySelectorAll('.hm-slide');
+  const first = slides[0].querySelector('video'), third = slides[2].querySelector('video');
   app.visible(first, true);
   app.visible(third, true);
   assert.equal(first.paused, false);
   assert.equal(third.paused, true);
-  document.querySelector('[data-ov-btn="2"]').click();
+  document.querySelector('.hm-card[data-preview="2"]').focus();
   assert.equal(first.paused, true);
   assert.equal(third.paused, false);
-  assert.equal(document.querySelector('#ovCap').textContent, clips[2].dataset.cap);
-  assert.equal(document.querySelector('.ov-dot[aria-pressed="true"]').dataset.ovBtn, '2');
+  assert.equal(document.querySelector('.hm-slide.active'), slides[2]);
   app.visible(third, false);
   assert.equal(third.paused, true);
   app.dom.window.close();

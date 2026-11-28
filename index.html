@@ -6,10 +6,11 @@
 <script>document.documentElement.classList.add('page-entering')</script>
 <title>KONGKONG STUDIO — 空空视觉 · 3D &amp; AIGC Commercial Visual Direction</title>
 <meta name="description" content="空空Studio · AIGC 商业视觉创作 · 三维产品渲染、AIGC 图像与动态影像作品集" />
-<link rel="preload" as="image" data-opening-poster href="assets/covers/mower-ai-tvc.webp" fetchpriority="high" />
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/instrument-serif/normal.woff2" crossorigin />
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/instrument-serif/italic.woff2" crossorigin />
 <link rel="icon" type="image/png" href="favicon.png" />
 <link rel="apple-touch-icon" href="favicon.png" />
-<link rel="stylesheet" href="assets/pages/home.css?v=archive-3" />
+<link rel="stylesheet" href="assets/pages/home.css?v=prism-1" />
 <link rel="stylesheet" href="assets/effects.css?v=entry-3" />
 </head>
 <body id="top" data-page="home">
@@ -38,50 +39,32 @@
 </header>
 
 <main id="app">
-<!-- Opening showreel -->
-<section class="overture" id="overture">
-  <div class="ov-media" id="ovMedia">
-    <div class="ov-clip on" data-ov="0" data-cap="01 / MOWER AI COMMERCIAL">
-      <video id="ovMowerVid" src="media/motion/screening/home-mower.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
-    </div>
-    <div class="ov-clip" data-ov="1" data-cap="02 / WASHER CONCEPT">
-      <img decoding="async" data-src="作品集文件/洗衣机/otoy_studio_image____________________________________________________2026-01-17T13-30-43.webp" data-srcset="media/display/2e57a17bf2d0-640.webp 640w, media/display/2e57a17bf2d0-1280.webp 1280w" sizes="100vw" alt="洗衣机概念图中的拱形空间与倒影" />
-    </div>
-    <div class="ov-clip" data-ov="2" data-cap="03 / TOURBOX PRODUCT ANIMATION">
-      <video loading="lazy" src="media/motion/screening/home-tourbox.mp4" muted loop playsinline preload="none" poster="_posters/b7487d91465651e1.webp"></video>
-    </div>
-    <div class="ov-clip" data-ov="3" data-cap="04 / ACTION CAMERA">
-      <img decoding="async" data-src="作品集文件/手持运动相机/Clipboard - 2025-12-28 18.25.18.webp" data-srcset="media/display/a0547f31d849-640.webp 640w, media/display/a0547f31d849-1280.webp 1280w" sizes="100vw" alt="手持运动相机的摇杆与快门按钮" />
-    </div>
+<!-- Opening brand poster -->
+<section class="prism-hero" id="overture" aria-labelledby="prismTitle" lang="en">
+  <h1 id="prismTitle" class="prism-title">KONGKONG — Visual Craft &amp; Presence.</h1>
+  <div class="prism-field" aria-hidden="true">
+    <picture>
+      <source media="(orientation: portrait)" srcset="assets/covers/prism-portrait.webp" />
+      <img data-opening-art src="assets/covers/prism-wide.webp" width="1920" height="1080" fetchpriority="high" alt="" />
+    </picture>
+    <canvas class="prism-poster"></canvas>
+    <canvas class="prism-lens"></canvas>
   </div>
-  <div class="ov-shade"></div>
-
-  <div class="ov-top">
-    <span class="mono">SHOWREEL · 2026</span>
-    <span class="mono">COMMERCIAL VISUAL DIRECTION</span>
+  <div class="prism-top mono">
+    <span>Monograph N° 01 — 2023 / 2026</span>
+    <span class="prism-guide">Circular prism · Ctrl + right-drag to resize</span>
+    <span>3D · AIGC · Motion</span>
   </div>
-
-  <div class="ov-center" id="ovCenter">
-    <div class="ov-eyebrow">
-      <i></i>
-      <span class="mono" style="color:#f5f4f0">3D RENDERING · COMMERCIAL AIGC · MOTION</span>
-    </div>
-    <h1 class="ov-brand">KONGKONG<span>STUDIO</span></h1>
-    <p class="ov-sub">空空视觉 · 以三维塑骨 · 以 AI 拓界</p>
-  </div>
-
-  <div class="ov-bottom">
-    <div class="ov-dots" role="group" aria-label="开场画面切换">
-      <button type="button" class="ov-dot on" data-ov-btn="0" aria-pressed="true" aria-label="画面 1"></button>
-      <button type="button" class="ov-dot" data-ov-btn="1" aria-pressed="false" aria-label="画面 2"></button>
-      <button type="button" class="ov-dot" data-ov-btn="2" aria-pressed="false" aria-label="画面 3"></button>
-      <button type="button" class="ov-dot" data-ov-btn="3" aria-pressed="false" aria-label="画面 4"></button>
-    </div>
-    <a class="ov-scroll mono" href="#heroZone">
-      <span>SCROLL</span>
-      <i></i>
-    </a>
-    <span class="mono ov-caption" id="ovCap">01 / MOWER AI COMMERCIAL</span>
+  <div class="prism-bottom">
+    <nav class="prism-chapters" aria-label="Poster chapters">
+      <a href="keyboards.html">01 Keyboards ↗</a>
+      <a href="aigc.html">02 AIGC ↗</a>
+      <a href="motion.html">03 Motion ↗</a>
+    </nav>
+    <a class="prism-scroll" href="#heroZone">Scroll to enter <i aria-hidden="true"></i></a>
+    <button type="button" class="prism-size" hidden title="Change lens diameter" aria-label="Change lens diameter">
+      <i aria-hidden="true"></i><span>Lens Ø</span><small aria-hidden="true">· Ctrl + right-drag</small>
+    </button>
   </div>
 </section>
 
@@ -535,6 +518,7 @@
 <script defer src="assets/profile.js"></script>
 <script defer src="assets/standalone-contacts.js?v=contacts-2"></script>
 <script defer src="assets/effects.js?v=entry-4"></script>
-<script defer src="assets/pages/home.js?v=images-1"></script>
+<script defer src="assets/pages/home.js?v=prism-1"></script>
+<script defer src="assets/pages/home-prism.js?v=prism-1"></script>
 </body>
 </html>

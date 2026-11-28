@@ -2,15 +2,11 @@
   'use strict';
 
   const findAll = selector => Array.from(document.querySelectorAll(selector));
-  const opening = document.querySelector('#overture');
-  const clips = findAll('.ov-clip');
-  const dots = findAll('[data-ov-btn]');
-  const caption = document.querySelector('#ovCap');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const observable = 'IntersectionObserver' in window;
   const insideViewport = {rootMargin: '-1px 0px'};
   const visibleVideos = new Set();
-  const inactiveLayers = '.ov-clip:not(.on), .hero-mode:not(.active), .hm-slide:not(.active), .hs-reel:not(.active)';
+  const inactiveLayers = '.hero-mode:not(.active), .hm-slide:not(.active), .hs-reel:not(.active)';
 
   function prepareStill(container) {
     const image = container?.querySelector('img[data-src]');
@@ -42,49 +38,6 @@
   function markButton(button, active, className = 'active') {
     button.classList.toggle(className, active);
     button.setAttribute('aria-pressed', String(active));
-  }
-
-  let openingIndex = 0;
-  let openingVisible = false;
-  let openingTimer, warmTimer, selection = 0;
-  function scheduleOpening() {
-    clearTimeout(openingTimer);
-    clearTimeout(warmTimer);
-    if (openingVisible && !navigator.connection?.saveData) {
-      const next = (openingIndex + 1) % clips.length;
-      warmTimer = setTimeout(() => prepareStill(clips[next]), 3500);
-      openingTimer = setTimeout(() => selectClip(next), 5000);
-    }
-  }
-  function selectClip(index) {
-    const intent = ++selection;
-    clearTimeout(openingTimer);
-    clearTimeout(warmTimer);
-    const image = prepareStill(clips[index]);
-    if (image && !image.complete && image.decode) {
-      image.decode().then(() => { if (intent === selection) showClip(index); },
-        () => { if (intent === selection) scheduleOpening(); });
-    } else showClip(index);
-  }
-  function showClip(index) {
-    openingIndex = index;
-    clips.forEach((clip, i) => clip.classList.toggle('on', i === index));
-    dots.forEach((dot, i) => markButton(dot, i === index, 'on'));
-    caption.textContent = clips[index].dataset.cap;
-    visibleVideos.forEach(syncVideo);
-    scheduleOpening();
-  }
-
-  dots.forEach((dot, index) => {
-    dot.addEventListener('pointerenter', () => prepareStill(clips[index]));
-    dot.addEventListener('focus', () => prepareStill(clips[index]));
-    dot.addEventListener('click', () => selectClip(index));
-  });
-  if (observable) {
-    PortfolioRuntime.watchVisibility(opening, visible => {
-      openingVisible = visible;
-      scheduleOpening();
-    }, insideViewport);
   }
 
   const modeButtons = findAll('[data-hero-btn]');
@@ -145,14 +98,10 @@
     }
   }
 
-  const center = document.querySelector('#ovCenter');
   const chapters = findAll('.chapter');
   const clamp = value => Math.min(1, Math.max(0, value));
   function paintScroll() {
     if (motion.matches) return;
-    const progress = clamp(scrollY / (opening.offsetHeight || innerHeight));
-    center.style.transform = 'translateY(' + (-36 * progress) + 'px)';
-    center.style.opacity = Math.max(0, 1 - 1.2 * progress);
     for (const chapter of chapters) {
       const rect = chapter.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > innerHeight) continue;
