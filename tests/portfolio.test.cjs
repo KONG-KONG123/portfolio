@@ -11,6 +11,12 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const inlineScript = fs.readFileSync(path.join(root, 'assets/portfolio.js'), 'utf8');
 
+function localAssetPath(ref) {
+  const url = new URL(ref, 'https://portfolio.test/');
+  assert.equal(url.origin, 'https://portfolio.test', ref);
+  return decodeURIComponent(url.pathname.slice(1));
+}
+
 // DOM-only tests: no browser, network, video decoding, layout engine or WebGL.
 function boot({mobile = false, reduced = false, effects = false, saveData = false, page = 'keyboards', protocol = 'https:'} = {}) {
   const filename = page === 'home' ? 'index.html' : `${page}.html`;
@@ -66,7 +72,7 @@ function boot({mobile = false, reduced = false, effects = false, saveData = fals
     window.HTMLCanvasElement.prototype.getContext = () => null;
     vm.runInContext(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'), context, {filename:'assets/effects.js'});
   }
-  for (const file of ['assets/portfolio-data.js', ...(page === 'home' ? ['assets/folder-images.js'] : []), ...Array.from(document.querySelectorAll('script[data-motion-script]'), el => el.getAttribute('src')), `assets/pages/${page}.js`, 'assets/portfolio.js']) {
+  for (const file of ['assets/portfolio-data.js', ...(page === 'home' ? ['assets/folder-images.js'] : []), ...Array.from(document.querySelectorAll('script[data-motion-script]'), el => localAssetPath(el.getAttribute('src'))), `assets/pages/${page}.js`, 'assets/portfolio.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
   }
   const evaluate = code => vm.runInContext(code, context);
@@ -516,10 +522,11 @@ test('the portfolio galleries initialize with isolated content', () => {
     assert.equal(app.document.querySelectorAll('h1').length, 1);
     assert.equal(app.document.querySelectorAll('.site-header').length, 1);
     assert.equal(app.document.querySelector('.site-logo').getAttribute('href'), 'index.html');
-    assert.equal(app.document.querySelector('link[href="assets/pages/' + page + '.css"]') !== null, true);
+    const sheets = [...app.document.querySelectorAll('link[rel="stylesheet"]')];
+    assert.ok(sheets.some(link => localAssetPath(link.getAttribute('href')) === `assets/pages/${page}.css`));
     for (const resource of app.document.querySelectorAll('script[src],link[rel="stylesheet"]')) {
       const src = resource.getAttribute('src') || resource.getAttribute('href');
-      assert.ok(fs.existsSync(path.join(root, src)), `${file} is missing ${src}`);
+      assert.ok(fs.existsSync(path.join(root, localAssetPath(src))), `${file} is missing ${src}`);
     }
     if (page !== 'home') {
       assert.equal(app.document.querySelector('.dome-gallery,.home-hero,.lanyard-wrapper,#pixelBlastBg'), null);

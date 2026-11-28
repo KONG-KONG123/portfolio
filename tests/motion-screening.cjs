@@ -16,6 +16,10 @@ module.exports = (boot, root) => {
       assert.equal(d.querySelectorAll('footer').length,1);
       assert.deepEqual([...d.querySelectorAll('.sr-feature-image,.sr-entry')].map(n=>+n.dataset.film),order);
       assert.deepEqual([...d.querySelectorAll('.sr-program')].map(n=>n.querySelectorAll('.sr-entry').length),[3,4,4]);
+      const resources=[...d.querySelectorAll('link[rel="stylesheet"],script[src]')].map(n=>new URL(n.href||n.src));
+      for(const path of ['pages/motion.css','pages/motion.js','pages/motion-media.js','pages/motion-player.js','portfolio.js']){
+        assert.ok(resources.find(url=>url.pathname==='/assets/'+path)?.searchParams.get('v'),path);
+      }
       const opening=d.querySelector('.sr-opening .sr-poster');
       assert.equal(d.querySelector('link[as="image"]').getAttribute('href'), opening.getAttribute('src'));
       assert.notEqual(opening.src,d.querySelector('.sr-feature .sr-poster').src);

@@ -1,0 +1,18 @@
+# Revalidate the screening room and its mutable code, not the film or image files.
+/motion
+  Cache-Control: public, no-cache
+
+/assets/pages/motion*
+  Cache-Control: public, no-cache
+
+/assets/pages.css
+  Cache-Control: public, no-cache
+
+/assets/runtime.js
+  Cache-Control: public, no-cache
+
+/assets/portfolio-data.js
+  Cache-Control: public, no-cache
+
+/assets/portfolio.js
+  Cache-Control: public, no-cache
