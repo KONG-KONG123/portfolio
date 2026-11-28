@@ -9,7 +9,7 @@ No client-side router or development server is required.
 | Keyboards | `keyboards.html` | `assets/pages/keyboards.js` | `assets/pages/keyboards.css` |
 | AIGC | `aigc.html` | `assets/pages/aigc.js` | `assets/pages/aigc.css` |
 | Motion | `motion.html` | `assets/pages/motion.js` | `assets/pages/motion.css` |
-| NOTHING | `nothing.html` | `media/nothing/NOTHING-Phone-2-Pro.html` | `assets/pages/nothing.css` |
+| NOTHING | `nothing.html` | `media/nothing/NOTHING-Phone-2-Pro.html` | Inline in `nothing.html` |
 
 ## Shared Code
 

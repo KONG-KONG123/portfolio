@@ -1,8 +1,9 @@
+/* Earlier versions of nothing.html still request this file. */
 html { scrollbar-gutter: auto; }
 
 .nothing-project {
   position: fixed;
-  inset: var(--portfolio-header-height) 0 0;
+  inset: var(--portfolio-header-height, 64px) 0 0;
   margin: 0;
 }
 

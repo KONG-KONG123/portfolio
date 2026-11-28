@@ -487,6 +487,20 @@ test('the NOTHING frame resolves to the bundled Phone (2) Pro project', () => {
   assert.match(project, /data-offline-widget="portraits"/);
 });
 
+test('the NOTHING entry sizes the project even before external stylesheets load', () => {
+  const dom = new JSDOM(fs.readFileSync(path.join(root, 'nothing.html'), 'utf8'));
+  const {document, getComputedStyle} = dom.window;
+  const frame = document.querySelector('main iframe');
+  const layout = frame.closest('.nothing-layout');
+  assert.equal(getComputedStyle(layout).position, 'fixed');
+  assert.equal(getComputedStyle(layout).inset, '0');
+  assert.equal(getComputedStyle(layout).display, 'grid');
+  assert.equal(getComputedStyle(layout.querySelector('.site-header')).position, 'static');
+  assert.equal(getComputedStyle(frame).width, '100%');
+  assert.equal(getComputedStyle(frame).height, '100%');
+  dom.window.close();
+});
+
 test('the portfolio galleries initialize with isolated content', () => {
   const pages = [['home', 'index.html', '首页', 0], ['keyboards', 'keyboards.html', '键盘', 6], ['aigc', 'aigc.html', 'AIGC', 7], ['motion', 'motion.html', '动画', 12]];
   for (const mobile of [false, true]) for (const [page, file, label, count] of pages) {
