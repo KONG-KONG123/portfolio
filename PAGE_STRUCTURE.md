@@ -1,6 +1,6 @@
 # Portfolio Pages
 
-All four pages are static HTML and work from a local file or a static host.
+All five pages are static HTML and work from a local file or a static host.
 No client-side router or development server is required.
 
 | Page | Entry | Page markup | Page styles |
@@ -9,21 +9,22 @@ No client-side router or development server is required.
 | Keyboards | `keyboards.html` | `assets/pages/keyboards.js` | `assets/pages/keyboards.css` |
 | AIGC | `aigc.html` | `assets/pages/aigc.js` | `assets/pages/aigc.css` |
 | Motion | `motion.html` | `assets/pages/motion.js` | `assets/pages/motion.css` |
+| NOTHING | `nothing.html` | `media/nothing/NOTHING-Phone-2-Pro.html` | `assets/pages/nothing.css` |
 
 ## Shared Code
 
 - `assets/portfolio-data.js`: profile, project records and section metadata.
 - `assets/portfolio.js`: shared gallery rendering, dialogs and existing interactions.
 - `assets/folder-images.js`: the home page's image-wall pool; other pages do not load it.
-- `assets/pages.css`: four-page navigation and shared responsive layout rules.
+- `assets/pages.css`: main navigation and shared responsive layout rules.
 - `assets/site.css`: existing visual system, retained for this structural change.
 - `assets/runtime.js`: dialog focus, scrolling and visibility lifecycle.
 
-Each page supplies `window.PortfolioPage.render()`. Change the page's own render
+Home, Keyboards, AIGC and Motion supply `window.PortfolioPage.render()`. Change the page's own render
 function and CSS for a separate redesign, while retaining the shared dialog and
-contact elements. Keep relative links between the four HTML files. The header
-markup is intentionally available in each HTML entry; navigation changes must
-be applied to all four entries (covered by tests).
+contact elements. NOTHING displays the supplied self-contained HTML in a frame
+below the portfolio navigation. Its images, fonts, and interactions are embedded.
+Each entry includes its own header with relative links to all five pages.
 
 ## AIGC Journal
 

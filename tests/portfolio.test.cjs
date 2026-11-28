@@ -464,16 +464,33 @@ test('floating contacts have no outer circles and retain full-size hit targets',
   app.dom.window.close();
 });
 
-test('four standalone pages have consistent navigation, active labels and isolated content', () => {
+test('each entry links all five sections in order and marks its own link as current', () => {
+  const entries = [
+    ['Home', 'index.html'], ['Keyboards', 'keyboards.html'], ['AIGC', 'aigc.html'],
+    ['Motion', 'motion.html'], ['NOTHING', 'nothing.html']
+  ];
+  for (const [label, file] of entries) {
+    const document = JSDOM.fragment(fs.readFileSync(path.join(root, file), 'utf8'));
+    const links = [...document.querySelectorAll('.site-header .nav a')];
+    assert.deepEqual(links.map(a => [a.textContent, a.getAttribute('href')]), entries, file);
+    assert.deepEqual(links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.textContent), [label], file);
+  }
+});
+
+test('the NOTHING frame resolves to the bundled Phone (2) Pro project', () => {
+  const document = JSDOM.fragment(fs.readFileSync(path.join(root, 'nothing.html'), 'utf8'));
+  const frame = document.querySelector('main iframe');
+  assert.equal(frame.title, 'NOTHING Phone (2) Pro');
+  const project = fs.readFileSync(path.join(root, frame.getAttribute('src')), 'utf8');
+  assert.match(project, /id="phone-cover"/);
+  assert.match(project, /data-offline-widget="compare"/);
+  assert.match(project, /data-offline-widget="portraits"/);
+});
+
+test('the portfolio galleries initialize with isolated content', () => {
   const pages = [['home', 'index.html', '首页', 0], ['keyboards', 'keyboards.html', '键盘', 6], ['aigc', 'aigc.html', 'AIGC', 7], ['motion', 'motion.html', '动画', 12]];
   for (const mobile of [false, true]) for (const [page, file, label, count] of pages) {
     const app = boot({page, mobile});
-    const links = [...app.document.querySelectorAll('.nav a')];
-    assert.deepEqual(links.map(a => a.textContent), ['Home', 'Keyboards', 'AIGC', 'Motion']);
-    assert.deepEqual(links.map(a => a.getAttribute('href')), pages.map(p => p[1]));
-    const current = app.document.querySelectorAll('.nav [aria-current="page"]');
-    assert.equal(current.length, 1);
-    assert.equal(current[0].getAttribute('href'), file);
     assert.match(app.document.title, new RegExp(label));
     assert.equal(app.document.querySelectorAll('.work,[data-journal-project],.sr-feature-image,.sr-entry').length, count);
     assert.equal(app.document.querySelectorAll('.portfolio-section,.kb-page,.cj-cover,.sr-page').length, page === 'home' ? 0 : 1);
