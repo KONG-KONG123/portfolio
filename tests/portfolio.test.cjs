@@ -11,7 +11,7 @@ const inlineScript = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
   .find(match => match[2].includes('const works='))[2];
 
 // DOM-only tests: no browser, network, video decoding, layout engine or WebGL.
-function boot({mobile = false, reduced = false} = {}) {
+function boot({mobile = false, reduced = false, effects = false} = {}) {
   const dom = new JSDOM(html, {runScripts:'outside-only', pretendToBeVisual:true, url:'https://portfolio.test/'});
   const {window} = dom;
   const {document} = window;
@@ -53,6 +53,13 @@ function boot({mobile = false, reduced = false} = {}) {
   const context = dom.getInternalVMContext();
   for (const file of ['assets/media-info.js', 'assets/runtime.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
+  }
+  if (effects) {
+    const style = document.createElement('style');
+    style.textContent = ['assets/site.css', 'assets/effects.css'].map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
+    document.head.append(style);
+    window.HTMLCanvasElement.prototype.getContext = () => null;
+    vm.runInContext(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'), context, {filename:'assets/effects.js'});
   }
   vm.runInContext(inlineScript, context, {filename:'index.html'});
   const evaluate = code => vm.runInContext(code, context);
@@ -315,5 +322,40 @@ test('external stylesheet parses and all first-page menu previews use local thum
     const src = node.getAttribute('src') || node.getAttribute('href');
     assert.ok(fs.existsSync(path.join(root, src)), src);
   }
+  app.dom.window.close();
+});
+
+test('floating eye integrates with the real page, styles, work/lightbox and contact dialogs', () => {
+  const app = boot({effects:true});
+  const eye = app.document.getElementById('eyeTracker');
+  const styles = app.window.getComputedStyle(eye);
+  assert.equal(eye.hidden, false);
+  assert.equal(styles.position, 'fixed');
+  assert.equal(styles.width, '100px');
+  assert.equal(styles.backgroundColor, 'rgba(0, 0, 0, 0)');
+  assert.equal(app.document.querySelectorAll('.work').length, 36);
+  app.document.querySelector('.work[data-id="1"]').click();
+  assert.equal(eye.parentElement.id, 'modal');
+  eye.focus();
+  const x = parseFloat(eye.style.left);
+  app.key('ArrowLeft');
+  assert.equal(parseFloat(eye.style.left), x - 10);
+  app.document.querySelector('#modal [data-lightbox-src]').click();
+  assert.equal(eye.parentElement.id, 'lightbox');
+  const image = app.document.querySelector('#lightbox img').src;
+  eye.focus(); app.key('ArrowRight');
+  assert.equal(app.document.querySelector('#lightbox img').src, image);
+  app.key('Tab');
+  assert.equal(app.document.activeElement, app.document.querySelector('#lightbox .close'));
+  app.key('Escape'); assert.equal(eye.parentElement.id, 'modal');
+  app.key('Escape'); assert.equal(eye.parentElement, app.document.body);
+  for (const open of [app.window.openWechat, app.window.openEmail]) {
+    open();
+    assert.equal(eye.parentElement.id, 'wechatModal');
+    app.key('Escape');
+    assert.equal(eye.parentElement, app.document.body);
+    assert.equal(eye.inert, false);
+  }
+  assert.equal(app.document.querySelectorAll('video').length, 0);
   app.dom.window.close();
 });

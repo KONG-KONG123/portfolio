@@ -1,0 +1,221 @@
+// Eye geometry adapted from Bencho Watcher. See THIRD_PARTY_NOTICES.txt.
+const STORAGE_KEY = 'portfolio-eye-position-v1';
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+
+export function startEyeTracker(element, win = window) {
+  if (!element) return () => {};
+  const doc = element.ownerDocument;
+  const eyes = [...element.querySelectorAll('[data-eye]')];
+  const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
+  const listeners = [];
+  const on = (target, type, fn, options) => {
+    target?.addEventListener(type, fn, options);
+    listeners.push(() => target?.removeEventListener(type, fn, options));
+  };
+  let position = null, bounds, x = 0, y = 0, size = 100, drag = null;
+  let raf = 0, blinkTimer = 0, last = 0, blinkStart = null, disposed = false;
+  const gaze = {x:0, y:0, vx:0, vy:0, tx:0, ty:0};
+  try {
+    const saved = JSON.parse(win.localStorage.getItem(STORAGE_KEY));
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+      position = {x:clamp(saved.x, 0, 1), y:clamp(saved.y, 0, 1)};
+    }
+  } catch { /* Storage is optional, including for file:// previews. */ }
+
+  function remember() {
+    position = {
+      x:(x - bounds.left) / (bounds.right - bounds.left || 1),
+      y:(y - bounds.top) / (bounds.bottom - bounds.top || 1)
+    };
+    try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(position)); } catch {}
+  }
+
+  function place(nextX, nextY) {
+    x = clamp(nextX, bounds.left, bounds.right);
+    y = clamp(nextY, bounds.top, bounds.bottom);
+    element.style.left = `${x}px`;
+    element.style.top = `${y}px`;
+    element.style.right = element.style.bottom = 'auto';
+  }
+
+  function measure() {
+    endDrag();
+    const view = win.visualViewport;
+    const width = view?.width || win.innerWidth, height = view?.height || win.innerHeight;
+    const left = view?.offsetLeft || 0, top = view?.offsetTop || 0;
+    element.style.maxWidth = element.style.maxHeight = '';
+    const css = win.getComputedStyle(element);
+    const value = name => parseFloat(css.getPropertyValue(name)) || 0;
+    const gap = value('--edge-gap') || 10;
+    size = Math.min(parseFloat(css.width) || 100, width - gap * 2, height - gap * 2);
+    size = Math.max(1, size);
+    element.style.maxWidth = element.style.maxHeight = `${size}px`;
+    bounds = {
+      left:left + gap + value('--safe-left'),
+      top:top + gap + value('--safe-top'),
+      right:left + width - size - gap - value('--safe-right'),
+      bottom:top + height - size - gap - value('--safe-bottom')
+    };
+    bounds.right = Math.max(bounds.left, bounds.right);
+    bounds.bottom = Math.max(bounds.top, bounds.bottom);
+    if (position) place(bounds.left + position.x * (bounds.right - bounds.left), bounds.top + position.y * (bounds.bottom - bounds.top));
+    else place(bounds.right, bounds.bottom - (width <= 640 ? 60 : 72));
+  }
+
+  function paint(lid = 1) {
+    const yaw = Math.asin(clamp(gaze.x, -0.92, 0.92));
+    const pitch = -Math.asin(clamp(gaze.y, -0.92, 0.92));
+    eyes.forEach((group, i) => {
+      const x0 = i ? 0.19 : -0.19, z0 = Math.sqrt(1 - x0 * x0);
+      const x1 = x0 * Math.cos(yaw) + z0 * Math.sin(yaw);
+      const z1 = -x0 * Math.sin(yaw) + z0 * Math.cos(yaw);
+      const y2 = -z1 * Math.sin(pitch), z2 = z1 * Math.cos(pitch);
+      const near = clamp(z2, 0, 1), k = 0.45 + 0.55 * near;
+      const w = 9 * k * (0.7 + 0.3 * near), h = Math.max(0.6, 15 * k * lid);
+      const rect = group.firstElementChild;
+      for (const [key, value] of Object.entries({x:-w / 2, y:-h / 2, width:w, height:h, rx:Math.min(4.5, w / 2, h / 2)})) rect.setAttribute(key, value.toFixed(3));
+      group.setAttribute('transform', `translate(${(50 + x1 * 50).toFixed(3)} ${(50 + y2 * 50).toFixed(3)}) rotate(${(64 * gaze.x * gaze.y).toFixed(3)})`);
+      group.style.opacity = z2 < 0.05 ? '0' : '1';
+    });
+  }
+
+  function scheduleBlink() {
+    win.clearTimeout(blinkTimer);
+    if (!disposed && !doc.hidden && !motion.matches) blinkTimer = win.setTimeout(blink, 2600 + Math.random() * 3200);
+  }
+
+  function blink() {
+    if (doc.hidden || motion.matches) return;
+    blinkStart = win.performance.now();
+    wake();
+  }
+
+  function step(now) {
+    raf = 0;
+    if (doc.hidden || disposed) return;
+    const dt = last ? Math.min(2.5, (now - last) / 16.67) : 1;
+    last = now;
+    let moving = false;
+    for (const axis of ['x', 'y']) {
+      const v = `v${axis}`, target = `t${axis}`;
+      gaze[v] += ((gaze[target] - gaze[axis]) * 0.06 - gaze[v] * 0.274) * dt;
+      gaze[axis] += gaze[v] * dt;
+      if (Math.abs(gaze[v]) + Math.abs(gaze[target] - gaze[axis]) > 0.0002) moving = true;
+      else { gaze[axis] = gaze[target]; gaze[v] = 0; }
+    }
+    let lid = 1;
+    if (blinkStart !== null) {
+      const progress = (now - blinkStart) / 160;
+      if (progress >= 1) { blinkStart = null; scheduleBlink(); }
+      else lid = 1 - 0.9 * Math.sin(Math.max(0, progress) * Math.PI);
+    }
+    paint(lid);
+    if (moving || blinkStart !== null) raf = win.requestAnimationFrame(step);
+    else last = 0;
+  }
+
+  function wake() {
+    if (disposed || doc.hidden || motion.matches || raf) return;
+    raf = win.requestAnimationFrame(step);
+  }
+
+  function aim(event) {
+    if (doc.hidden || motion.matches || drag || (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen')) return;
+    const dx = event.clientX - x - size / 2, dy = event.clientY - y - size / 2;
+    const distance = Math.hypot(dx, dy) || 1;
+    const reach = Math.max(60, Math.min(win.innerWidth, win.innerHeight) * 0.28);
+    const far = Math.min(0.85, Math.tanh(distance / reach) * 0.9);
+    gaze.tx = dx / distance * far;
+    gaze.ty = dy / distance * far;
+    wake();
+  }
+
+  function center() { gaze.tx = gaze.ty = 0; wake(); }
+
+  function endDrag(event) {
+    if (!drag || (event?.pointerId !== undefined && event.pointerId !== drag.id)) return;
+    const id = drag.id;
+    drag = null;
+    element.classList.remove('is-dragging');
+    if (element.hasPointerCapture?.(id)) element.releasePointerCapture(id);
+    remember();
+  }
+
+  function reset() {
+    endDrag();
+    position = null;
+    try { win.localStorage.removeItem(STORAGE_KEY); } catch {}
+    measure();
+    center();
+  }
+
+  function visibility() {
+    win.cancelAnimationFrame(raf);
+    win.clearTimeout(blinkTimer);
+    raf = 0; last = 0; blinkStart = null;
+    endDrag();
+    Object.keys(gaze).forEach(key => { gaze[key] = 0; });
+    paint();
+    scheduleBlink();
+  }
+
+  function followDialog() {
+    // Keep the control inside the active focus trap, including nested lightboxes.
+    const top = [...doc.querySelectorAll('[role="dialog"].open')].find(node => !node.inert);
+    const host = top || doc.body;
+    if (element.parentElement !== host) host.append(element);
+    element.inert = false;
+    endDrag();
+  }
+
+  on(element, 'pointerdown', event => {
+    if (event.button !== 0 || event.isPrimary === false || drag) return;
+    drag = {id:event.pointerId, offsetX:event.clientX - x, offsetY:event.clientY - y};
+    element.setPointerCapture?.(event.pointerId);
+    element.classList.add('is-dragging');
+    element.focus({preventScroll:true});
+    event.preventDefault();
+    event.stopPropagation();
+    center();
+  });
+  on(win, 'pointermove', event => {
+    if (drag && event.pointerId === drag.id) place(event.clientX - drag.offsetX, event.clientY - drag.offsetY);
+    else aim(event);
+  }, {passive:true});
+  on(win, 'pointerup', endDrag);
+  on(win, 'pointercancel', endDrag);
+  on(element, 'lostpointercapture', endDrag);
+  on(element, 'dblclick', reset);
+  on(element, 'click', event => { event.stopPropagation(); blink(); });
+  on(element, 'keydown', event => {
+    const delta = event.shiftKey ? 40 : 10;
+    const moves = {ArrowLeft:[-delta, 0], ArrowRight:[delta, 0], ArrowUp:[0, -delta], ArrowDown:[0, delta]};
+    if (event.key === 'Home') reset();
+    else if (moves[event.key]) { const [dx, dy] = moves[event.key]; place(x + dx, y + dy); remember(); }
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  on(doc.documentElement, 'pointerleave', center);
+  on(win, 'blur', visibility);
+  on(win, 'resize', measure);
+  on(win.visualViewport, 'resize', measure);
+  on(win.visualViewport, 'scroll', measure);
+  on(doc, 'visibilitychange', visibility);
+  on(motion, 'change', visibility);
+  on(doc, 'portfolio:overlaychange', followDialog);
+  on(win, 'pageshow', () => { measure(); visibility(); });
+
+  element.hidden = false;
+  measure();
+  paint();
+  scheduleBlink();
+  return () => {
+    disposed = true;
+    endDrag();
+    listeners.forEach(remove => remove());
+    win.cancelAnimationFrame(raf);
+    win.clearTimeout(blinkTimer);
+    element.hidden = true;
+  };
+}

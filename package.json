@@ -2,10 +2,16 @@
   "name": "kongkong-portfolio",
   "private": true,
   "scripts": {
-    "test": "node --test tests/*.test.cjs",
+    "test": "node scripts/build-effects.mjs --check && node --test tests/*.test.cjs",
+    "build:effects": "node scripts/build-effects.mjs",
     "build:media": "python scripts/build-media.py"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "esbuild": "0.28.2",
     "jsdom": "26.1.0"
+  },
+  "dependencies": {
+    "thinking-orbs": "0.3.2"
   }
 }
