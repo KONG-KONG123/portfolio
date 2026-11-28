@@ -140,7 +140,7 @@ window.PortfolioPage = (() => {
   }
 
   function footer() {
-    return `<footer class="cj-back" id="contact"><a class="cj-next" href="motion.html"><img loading="lazy" decoding="async" src="assets/covers/mower-ai-tvc.webp" alt=""><div class="cj-next-copy cj-inset"><div class="cj-rule cj-mono"><span>Next Chapter</span><span>03 / 03</span></div><strong>Motion ${arrow()}</strong><span class="cj-mono">Dynamic Product Storytelling</span></div></a>
+    return `<footer class="cj-back" id="contact"><a class="cj-next" href="motion.html"><img loading="lazy" decoding="async" src="assets/covers/mower-ai-tvc.webp" alt=""><div class="cj-next-copy cj-inset"><div class="cj-rule cj-mono"><span>Next Chapter</span><span>03 / 04</span></div><strong>Motion ${arrow()}</strong><span class="cj-mono">Dynamic Product Storytelling</span></div></a>
       <div class="cj-inset cj-colophon"><div><p class="cj-mono">Colophon / Contact</p><h2>Let’s create together.</h2></div>
       <nav aria-label="合作联系"><button id="copyWechat" type="button">WeChat</button><button id="openEmail" type="button">Email</button>
         ${[['小红书',profile.xiaohongshu],['站酷',profile.zcool],['Behance',profile.behance]].map(([name,href])=>`<a href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer">${name} ${arrow()}</a>`).join('')}</nav></div>

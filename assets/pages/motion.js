@@ -89,7 +89,7 @@ window.PortfolioPage = (() => {
       ${featured()}${groups.map(program).join('')}${storyboard()}
       <section class="sr-craft sr-space sr-inset" aria-labelledby="sr-craft-title"><div class="sr-section-line"><h2 id="sr-craft-title">Craft</h2><span>制作手记</span></div>
         <div>${craft.map(([en,zh,copy])=>`<article><h3>${en}</h3><p>${zh}</p><small>${copy}</small></article>`).join('')}</div></section>
-      <a class="sr-next sr-inset" id="next-project" href="nothing.html"><small>Next / Independent study · Phone (2) Pro</small><strong>NOTHING</strong>${symbol('arrow-right')}</a></div>`;
+      <a class="sr-next sr-inset" id="next-project" href="nothing.html"><small>Next Chapter / 04 · Phone (2) Pro</small><strong>NOTHING</strong>${symbol('arrow-right')}</a></div>`;
   }
   function footer() {
     return `<footer id="contact" class="sr-footer sr-inset"><h2>Let’s create something together.</h2>

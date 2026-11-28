@@ -264,9 +264,9 @@ test('the static homepage ships its showreel, local artwork and collection links
   const {document} = app;
   assert.equal(document.querySelectorAll('h1').length, 1);
   assert.match(document.title, /KONGKONG STUDIO/);
-  assert.equal(document.querySelectorAll('.work-card').length, 7);
+  assert.equal(document.querySelectorAll('.work-card').length, 10);
   assert.deepEqual(Array.from(document.querySelectorAll('.chapter-cta'), a => a.getAttribute('href')),
-    ['keyboards.html', 'aigc.html', 'motion.html']);
+    ['keyboards.html', 'aigc.html', 'motion.html', 'nothing.html']);
   for (const element of document.querySelectorAll('img,video,script[src],link[href],a[href]')) {
     for (const attr of ['src', 'poster', 'href']) {
       const value = element.getAttribute(attr);
@@ -296,6 +296,18 @@ test('homepage totals and selected works match the archives and their actual des
   assert.equal(stats[2].textContent, works.length + ' 项');
   assert.equal(stats[3].textContent, stills(works).size + ' 张');
   const facts = Array.from(home.document.querySelectorAll('.chapter-top'), el => el.lastElementChild.textContent);
+  const study = JSDOM.fragment(fs.readFileSync(path.join(root,'media/nothing/NOTHING-Phone-2-Pro.html'),'utf8'));
+  const chapters = Array.from(study.querySelectorAll('section[id]')).filter(s => /^s\d{2}$/.test(s.id));
+  const homeChapters = Array.from(home.document.querySelectorAll('.chapter'));
+  assert.equal(homeChapters.length, 4);
+  for (const [i, chapter] of homeChapters.entries()) {
+    assert.ok(chapter.querySelector('.chapter-top').textContent.includes('CHAPTER 0' + (i+1) + ' / 04'));
+  }
+  assert.equal(homeChapters[3].id,'chapter-nothing');
+  assert.equal(facts[3],'01 CASE STUDY · ' + chapters.length + ' CHAPTERS');
+  const stillsRow = Array.from(home.document.querySelectorAll('.study-still'));
+  assert.deepEqual(stillsRow, Array.from(home.document.querySelectorAll('.bento > a')).slice(-3));
+  assert.deepEqual(stillsRow.map(card => card.hash), ['#s08','#s13','#s21']);
   const kb = pages.keyboards.document, journal = pages.aigc.document, motion = pages.motion.document;
   const [projects,renders] = Array.from(kb.querySelectorAll('.kb-facts dd'), e => e.textContent);
   assert.equal(facts[0], projects + ' PROJECTS · ' + renders + ' RENDERS');
@@ -306,6 +318,17 @@ test('homepage totals and selected works match the archives and their actual des
     Array.from(journal.querySelectorAll('.cj-chapter'), section => '#' + section.id));
   for (const card of home.document.querySelectorAll('.work-card')) {
     const url = new URL(card.href);
+    if (url.pathname === '/nothing.html') {
+      const section = study.getElementById(url.hash.slice(1));
+      const image = card.querySelector('img');
+      assert.equal(card.querySelector('.work-badge').textContent, 'NOTHING');
+      assert.match(card.querySelector('.work-meta small').textContent, new RegExp('第 ' + section.id.slice(1) + ' 章'));
+      const sources = image.srcset.split(',').map(candidate => candidate.trim().split(' ')[0]);
+      assert.ok(sources.includes(image.getAttribute('src')));
+      assert.ok(Array.from(section.querySelectorAll('img'), img => 'media/nothing/' + img.getAttribute('src')).some(src => sources.includes(src)));
+      for (const src of sources) assert.ok(fs.existsSync(path.join(root,src)),src);
+      continue;
+    }
     const page = pages[url.pathname.slice(1,-5)];
     const target = page.document.getElementById(url.hash.slice(1));
     assert.ok(target,card.href);
@@ -333,11 +356,26 @@ test('homepage totals and selected works match the archives and their actual des
   }
   const caseLink = home.document.querySelector('#nothing .case-feature');
   assert.equal(caseLink.getAttribute('href'),motion.querySelector('.sr-next').getAttribute('href'));
-  const study = JSDOM.fragment(fs.readFileSync(path.join(root,'media/nothing/NOTHING-Phone-2-Pro.html'),'utf8'));
-  const chapters = Array.from(study.querySelectorAll('section[id]')).filter(s => /^s\d{2}$/.test(s.id));
   assert.ok(caseLink.textContent.includes(chapters.length + ' 个章节'));
   assert.equal(home.document.querySelector('.brand-mark path').getAttribute('d'), kb.querySelector('#defaultLogo path').getAttribute('d'));
   for (const app of [home,...Object.values(pages)]) app.dom.window.close();
+});
+
+test('NOTHING opens the requested chapter inside the project frame on load and fragment navigation', () => {
+  const app = boot({page:'nothing'});
+  const frame = app.document.querySelector('.nothing-project iframe');
+  const content = JSDOM.fragment('<section id="s08"></section><section id="s21"></section>');
+  const visits = [];
+  for (const section of content.children) section.scrollIntoView = () => visits.push(section.id);
+  Object.defineProperty(frame, 'contentDocument', {value:content});
+  app.window.history.replaceState(null, '', '#s08');
+  frame.dispatchEvent(new app.window.Event('load'));
+  for (const hash of ['#s21', '#missing', '#s99']) {
+    app.window.history.replaceState(null, '', hash);
+    app.window.dispatchEvent(new app.window.HashChangeEvent('hashchange'));
+  }
+  assert.deepEqual(visits, ['s08','s21']);
+  app.dom.window.close();
 });
 
 test('home and NOTHING expose the same floating contacts, QR code and copyable WeChat ID', async () => {
