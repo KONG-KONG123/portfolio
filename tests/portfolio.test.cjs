@@ -10,12 +10,13 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const inlineScript = fs.readFileSync(path.join(root, 'assets/portfolio.js'), 'utf8');
 
 // DOM-only tests: no browser, network, video decoding, layout engine or WebGL.
-function boot({mobile = false, reduced = false, effects = false, page = 'keyboards', protocol = 'https:'} = {}) {
+function boot({mobile = false, reduced = false, effects = false, saveData = false, page = 'keyboards', protocol = 'https:'} = {}) {
   const filename = page === 'home' ? 'index.html' : `${page}.html`;
   const markup = fs.readFileSync(path.join(root, filename), 'utf8');
   const dom = new JSDOM(markup, {runScripts:'outside-only', pretendToBeVisual:true, url:`${protocol}//portfolio.test/${filename}`});
   const {window} = dom;
   const {document} = window;
+  if (saveData) Object.defineProperty(window.navigator, 'connection', {configurable:true, value:{saveData:true}});
   const frames = new Map(), observers = [], mediaQueries = new Map(), idle = [];
   let frameId = 0, time = 0;
   Object.defineProperty(window.HTMLElement.prototype, 'inert', {
@@ -29,6 +30,7 @@ function boot({mobile = false, reduced = false, effects = false, page = 'keyboar
   window.HTMLElement.prototype.setPointerCapture = function (id) { this._pointer = id; };
   window.HTMLElement.prototype.hasPointerCapture = function (id) { return this._pointer === id; };
   window.HTMLElement.prototype.releasePointerCapture = function () { this._pointer = null; };
+  window.HTMLMediaElement.prototype.play = function () { this._played = true; return Promise.resolve(); };
   window.HTMLMediaElement.prototype.pause = function () { this._paused = true; };
   window.HTMLMediaElement.prototype.load = function () { this._released = !this.hasAttribute('src'); };
   window.requestAnimationFrame = fn => { const id = ++frameId; frames.set(id, fn); return id; };
@@ -62,7 +64,7 @@ function boot({mobile = false, reduced = false, effects = false, page = 'keyboar
     window.HTMLCanvasElement.prototype.getContext = () => null;
     vm.runInContext(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'), context, {filename:'assets/effects.js'});
   }
-  for (const file of ['assets/portfolio-data.js', ...(page === 'home' ? ['assets/folder-images.js'] : []), `assets/pages/${page}.js`, 'assets/portfolio.js']) {
+  for (const file of ['assets/portfolio-data.js', ...(page === 'home' ? ['assets/folder-images.js'] : []), ...Array.from(document.querySelectorAll('script[data-motion-script]'), el => el.getAttribute('src')), `assets/pages/${page}.js`, 'assets/portfolio.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
   }
   const evaluate = code => vm.runInContext(code, context);
@@ -81,39 +83,20 @@ function boot({mobile = false, reduced = false, effects = false, page = 'keyboar
 
 require('./aigc-journal.cjs')(boot, root);
 
+require('./motion-screening.cjs')(boot, root);
+
 test('all project entries render on their own pages, with posters and no initial video elements', () => {
-  for (const [page, count] of [['keyboards', 6], ['aigc', 7], ['motion', 12]]) {
+  for (const [page, count] of [['keyboards', 6], ['aigc', 7]]) {
   const app = boot({page});
   assert.equal(app.document.querySelectorAll('.work,[data-journal-project]').length, count);
   assert.equal(app.evaluate('works.length'), 27);
   assert.equal(app.document.querySelectorAll('video').length, 0);
-  const videos = app.evaluate('works.filter(w=>isVideo(w.cover))');
-  assert.equal(videos.length, 11);
-  for (const work of page === 'motion' ? videos : []) {
-    const image = app.document.querySelector(`.work[data-id="${work.id}"] img`);
-    if (work.poster) assert.equal(image.getAttribute('src'), work.poster);
-    else assert.match(image.getAttribute('src'), /^_posters\//);
-    assert.ok(Number(image.getAttribute('width')) > 0);
-    assert.equal(image.loading || image.getAttribute('loading'), 'lazy');
-  }
   app.dom.window.close();
   }
-});
-
-test('removed Motion projects stay absent while unmarked projects and counts remain correct', () => {
-  const app = boot({page:'motion'});
-  for (const id of [22, 23, 25, 26, 27]) {
-    assert.equal(app.evaluate(`works.some(work => work.id === ${id})`), false);
-    assert.equal(app.document.querySelector(`.work[data-id="${id}"]`), null);
-  }
-  const motionIds = [...app.document.querySelectorAll('#motion .work')].map(node => Number(node.dataset.id));
-  assert.deepEqual(motionIds, [37, 21, 24, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
-  assert.equal(app.document.querySelector('#motion .stat b').textContent, '12');
-  app.dom.window.close();
 });
 
 test('every gallery image has dimensions and local media exists', () => {
-  for (const page of ['keyboards', 'aigc', 'motion']) {
+  for (const page of ['keyboards', 'aigc']) {
   const app = boot({page});
   for (const opener of app.document.querySelectorAll('.work,[data-journal-project]')) {
     opener.click();
@@ -133,55 +116,6 @@ test('every gallery image has dimensions and local media exists', () => {
   }
   app.dom.window.close();
   }
-});
-
-test('closing a project pauses and releases its video; reopening recreates it', () => {
-  const app = boot({page:'motion'});
-  const button = app.document.querySelector('.work[data-id="24"]');
-  button.focus(); button.click();
-  const video = app.document.querySelector('#modal video');
-  assert.equal(video.preload, 'none');
-  assert.ok(video.poster);
-  assert.ok(video.controls);
-  app.key('Escape');
-  assert.ok(video._paused);
-  assert.ok(video._released);
-  assert.equal(app.document.querySelector('#modal').children.length, 0);
-  assert.equal(app.document.activeElement, button);
-  button.click();
-  assert.ok(app.document.querySelector('#modal video').getAttribute('src'));
-  app.dom.window.close();
-});
-
-test('web-optimized Motion works open local compressed videos without preloading', () => {
-  const app = boot({page:'motion'});
-  const added = app.evaluate('works.filter(work=>work.cover.startsWith("media/motion/"))');
-  assert.equal(added.length, 10);
-  assert.equal(new Set(added.map(work => work.cover)).size, 10);
-  assert.deepEqual(Array.from(added, work => work.id), [37, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
-  for (const work of added) {
-    assert.equal(work.category, 'Motion');
-    assert.match(work.cover, /^media\/motion\/[a-z-]+\.mp4$/);
-    assert.ok(fs.statSync(path.join(root, work.cover)).size < 24_000_000);
-    const button = app.document.querySelector(`#motion .work[data-id="${work.id}"]`);
-    assert.ok(button);
-    const preview = button.querySelector('img');
-    if (work.poster) assert.equal(preview.getAttribute('src'), work.poster);
-    else assert.match(preview.getAttribute('src'), /^_posters\//);
-    assert.equal(preview.getAttribute('loading'), 'lazy');
-    assert.ok(fs.statSync(path.join(root, preview.getAttribute('src'))).size < 150_000);
-    button.focus(); button.click();
-    const video = app.document.querySelector('#modal video');
-    assert.equal(video.getAttribute('src'), work.cover);
-    assert.equal(video.preload, 'none');
-    assert.ok(video.controls);
-    assert.equal(video.autoplay, false);
-    assert.equal(video.getAttribute('poster'), preview.getAttribute('src'));
-    app.key('Escape');
-    assert.ok(video._paused && video._released);
-    assert.equal(app.document.activeElement, button);
-  }
-  app.dom.window.close();
 });
 
 test('nested dialogs trap focus, retain lightbox controls, and restore the opener', () => {
@@ -418,25 +352,6 @@ test('eye shortcuts reuse actual contact details and survive switching contact d
   app.dom.window.close();
 });
 
-test('mower TVC uses the supplied cover and is the first regular Motion card, followed by the keyboard', () => {
-  const app = boot({page:'motion'});
-  assert.equal(app.document.querySelector('#motion .work.featured'), null);
-  const cards = app.document.querySelectorAll('#motion .work-grid .work');
-  assert.equal(cards[0].dataset.id, '37');
-  assert.equal(cards[1].dataset.id, '21');
-  const poster = 'assets/covers/mower-ai-tvc.webp';
-  assert.equal(cards[0].querySelector('img').getAttribute('src'), poster);
-  assert.equal(app.document.querySelector('#motion .section-hero img').getAttribute('src'), poster);
-  cards[0].click();
-  assert.equal(app.document.querySelector('#modal video').getAttribute('poster'), poster);
-  assert.equal(app.document.querySelector('#modal video').preload, 'none');
-  app.key('Escape');
-  assert.equal(app.document.querySelectorAll('video').length, 0);
-  app.document.querySelector('#motion .work[data-id="21"]').click();
-  assert.ok(app.document.querySelector('#modal video').getAttribute('src').endsWith('%E5%B0%8F%E6%A0%B7%E9%A2%84%E8%A7%88.mp4'));
-  app.dom.window.close();
-});
-
 test('selected project removals remain in effect and the AIGC collection opens from the archive', () => {
   for (const mobile of [false, true]) {
     const app = boot({mobile, page:'keyboards'});
@@ -560,8 +475,8 @@ test('four standalone pages have consistent navigation, active labels and isolat
     assert.equal(current.length, 1);
     assert.equal(current[0].getAttribute('href'), file);
     assert.match(app.document.title, new RegExp(label));
-    assert.equal(app.document.querySelectorAll('.work,[data-journal-project]').length, count);
-    assert.equal(app.document.querySelectorAll('.portfolio-section,.kb-page,.cj-cover').length, page === 'home' ? 0 : 1);
+    assert.equal(app.document.querySelectorAll('.work,[data-journal-project],.sr-feature-image,.sr-entry').length, count);
+    assert.equal(app.document.querySelectorAll('.portfolio-section,.kb-page,.cj-cover,.sr-page').length, page === 'home' ? 0 : 1);
     assert.equal(app.document.querySelectorAll('h1').length, 1);
     assert.equal(app.document.querySelectorAll('.site-header').length, 1);
     assert.equal(app.document.querySelector('.site-logo').getAttribute('href'), 'index.html');

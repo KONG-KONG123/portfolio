@@ -46,6 +46,26 @@ in `journalArt` in `assets/pages/aigc.js`, then run
 teaser is a 640px, four-second excerpt (starting at 00:09) from the existing
 mower TVC. All derivatives are in `assets/journal/`.
 
+## Motion Screening Room
+
+`assets/pages/motion.js` assigns the spotlight, three programmes and the
+NEW 75 storyboard. Full films and stills still come from the original project
+records. Filenames supply the storyboard ordering and frame labels (34 stills;
+the remaining NEW 75 gallery entry is the film). The player reads optional
+`role` and `tools` credits only when provided.
+
+`assets/pages/motion-player.js` manages one ambient preview at a time and the
+on-demand screening dialog. Only `motion.html` loads the player and measured
+duration index. File URLs work without a server, and the opening still and
+showreel link also work without JavaScript.
+
+Edit the source in-points in `scripts/build-screening.py`. With Pillow and
+imageio-ffmpeg installed, run `python scripts/build-screening.py inspect` for
+a contact sheet, `build` to regenerate local media and its index, or `verify`
+to check the twelve silent previews and decode both showreel formats.
+The originals are not modified. Screening icons are licensed in
+`assets/icons/screening/LICENSE`.
+
 ## Checks
 
 ```text
