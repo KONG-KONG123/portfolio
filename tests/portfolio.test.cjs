@@ -485,17 +485,23 @@ test('each entry links all five sections in order and marks its own link as curr
   }
 });
 
-test('the NOTHING frame loads the complete Chinese edition with a matching cache version', () => {
+test('the NOTHING frame loads the complete English edition with a matching cache version', () => {
   const entry = path.join(root, 'nothing.html');
   const document = JSDOM.fragment(fs.readFileSync(entry, 'utf8'));
   const frame = document.querySelector('main iframe');
   assert.equal(frame.title, 'NOTHING Phone (2) Pro');
-  assert.equal(frame.lang, 'zh-CN');
+  assert.equal(frame.lang, 'en');
   const url = new URL(frame.getAttribute('src'), pathToFileURL(entry));
   const source = fs.readFileSync(url);
   assert.equal(url.searchParams.get('v'), createHash('sha256').update(source).digest('hex').slice(0, 8));
-  const chapters = Array.from(source.toString('utf8').matchAll(/<section id="s(\d{2})"/g), match => Number(match[1]));
-  assert.deepEqual(chapters, Array.from({length: 23}, (_, i) => i + 1));
+  const html = source.toString('utf8');
+  const chapters = [...html.matchAll(/<section id="s(\d{2})"[^>]*>([\s\S]*?)<\/section>/g)];
+  assert.deepEqual(chapters.map(match => Number(match[1])), Array.from({length: 23}, (_, i) => i + 1));
+  assert.deepEqual(chapters.filter(match => match[2].includes('data-scroll-plate')).map(match => Number(match[1])),
+    [1, 2, 4, 5, 6, 7, 8, 11, 12, 16, 17, 21, 22, 23]);
+  assert.match(html, /<html lang="en">/);
+  assert.doesNotMatch(html, /data-glyph-modes|glyph-pad|data-sound-btn|data-send-arrived|class="bub"/);
+  assert.match(chapters[22][2], />Buy now</);
 });
 
 test('the NOTHING entry sizes the project even before external stylesheets load', () => {
