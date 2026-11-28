@@ -2220,7 +2220,12 @@
     .dome-gallery:not(.effects-running) .dome-item,
     .dome-gallery:not(.effects-running) .dome-item-image img{will-change:auto}
     .text-pressure-title span{will-change:auto}
-    .wechat-close{z-index:5}
+    /* Keep contact controls out of the BorderGlow child-positioning rule. */
+    #wechatModal .wechat-card{max-height:calc(100dvh - 48px);overflow-y:auto}
+    #wechatModal .wechat-close{position:absolute;z-index:5;display:grid;place-items:center}
+    #wechatModal .wechat-card > .label{padding:0 44px}
+    #wechatModal .qr-frame{max-width:100%}
+    #wechatModal .qr-frame img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
     .modal-box,.wechat-card{overscroll-behavior:contain}
     button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:4px}
     @media(prefers-reduced-motion:reduce){

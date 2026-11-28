@@ -25,7 +25,8 @@ def read_data(html, name):
 
 
 def main():
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "assets" / "portfolio-data.js").read_text(encoding="utf-8")
+    html += (ROOT / "assets" / "portfolio.js").read_text(encoding="utf-8")
     works = read_data(html, "works")
     poster_times = {unquote(work["cover"]):work.get("posterTime", 2) for work in works}
     poster_overrides = {unquote(work["cover"]):unquote(work["poster"]) for work in works if work.get("poster")}

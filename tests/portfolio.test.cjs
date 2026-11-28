@@ -7,12 +7,13 @@ const {JSDOM} = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const inlineScript = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
-  .find(match => match[2].includes('const works='))[2];
+const inlineScript = fs.readFileSync(path.join(root, 'assets/portfolio.js'), 'utf8');
 
 // DOM-only tests: no browser, network, video decoding, layout engine or WebGL.
-function boot({mobile = false, reduced = false, effects = false} = {}) {
-  const dom = new JSDOM(html, {runScripts:'outside-only', pretendToBeVisual:true, url:'https://portfolio.test/'});
+function boot({mobile = false, reduced = false, effects = false, page = 'keyboards', protocol = 'https:'} = {}) {
+  const filename = page === 'home' ? 'index.html' : `${page}.html`;
+  const markup = fs.readFileSync(path.join(root, filename), 'utf8');
+  const dom = new JSDOM(markup, {runScripts:'outside-only', pretendToBeVisual:true, url:`${protocol}//portfolio.test/${filename}`});
   const {window} = dom;
   const {document} = window;
   const frames = new Map(), observers = [], mediaQueries = new Map(), idle = [];
@@ -56,12 +57,14 @@ function boot({mobile = false, reduced = false, effects = false} = {}) {
   }
   if (effects) {
     const style = document.createElement('style');
-    style.textContent = ['assets/site.css', 'assets/effects.css'].map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
+    style.textContent = ['assets/site.css', 'assets/effects.css', 'assets/pages.css', `assets/pages/${page}.css`].map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
     document.head.append(style);
     window.HTMLCanvasElement.prototype.getContext = () => null;
     vm.runInContext(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'), context, {filename:'assets/effects.js'});
   }
-  vm.runInContext(inlineScript, context, {filename:'index.html'});
+  for (const file of ['assets/portfolio-data.js', ...(page === 'home' ? ['assets/folder-images.js'] : []), `assets/pages/${page}.js`, 'assets/portfolio.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
+  }
   const evaluate = code => vm.runInContext(code, context);
   const tick = () => {
     time += 16;
@@ -75,14 +78,15 @@ function boot({mobile = false, reduced = false, effects = false} = {}) {
   return {dom, window, document, frames, observers, mediaQueries, idle, evaluate, tick, visible, key};
 }
 
-test('all work cards render, with posters and no initial video elements', () => {
-  const app = boot();
-  assert.equal(app.document.querySelectorAll('.work').length, app.evaluate('works.length'));
-  assert.equal(app.evaluate('works.length'), 28);
+test('all work cards render on their own pages, with posters and no initial video elements', () => {
+  for (const [page, count] of [['keyboards', 6], ['aigc', 9], ['motion', 12]]) {
+  const app = boot({page});
+  assert.equal(app.document.querySelectorAll('.work').length, count);
+  assert.equal(app.evaluate('works.length'), 27);
   assert.equal(app.document.querySelectorAll('video').length, 0);
   const videos = app.evaluate('works.filter(w=>isVideo(w.cover))');
   assert.equal(videos.length, 11);
-  for (const work of videos) {
+  for (const work of page === 'motion' ? videos : []) {
     const image = app.document.querySelector(`.work[data-id="${work.id}"] img`);
     if (work.poster) assert.equal(image.getAttribute('src'), work.poster);
     else assert.match(image.getAttribute('src'), /^_posters\//);
@@ -90,10 +94,11 @@ test('all work cards render, with posters and no initial video elements', () => 
     assert.equal(image.loading || image.getAttribute('loading'), 'lazy');
   }
   app.dom.window.close();
+  }
 });
 
 test('removed Motion projects stay absent while unmarked projects and counts remain correct', () => {
-  const app = boot();
+  const app = boot({page:'motion'});
   for (const id of [22, 23, 25, 26, 27]) {
     assert.equal(app.evaluate(`works.some(work => work.id === ${id})`), false);
     assert.equal(app.document.querySelector(`.work[data-id="${id}"]`), null);
@@ -105,8 +110,9 @@ test('removed Motion projects stay absent while unmarked projects and counts rem
 });
 
 test('every gallery image has dimensions and local media exists', () => {
-  const app = boot();
-  const works = app.evaluate('works');
+  for (const [page, category] of [['keyboards', 'Rendering'], ['aigc', 'AIGC'], ['motion', 'Motion']]) {
+  const app = boot({page});
+  const works = app.evaluate(`works.filter(work => work.category === '${category}')`);
   for (const work of works) {
     app.document.querySelector(`.work[data-id="${work.id}"]`).click();
     for (const image of app.document.querySelectorAll('.gallery img')) {
@@ -124,10 +130,11 @@ test('every gallery image has dimensions and local media exists', () => {
     assert.ok(fs.existsSync(path.join(root, decodeURIComponent(image.thumb))), image.thumb);
   }
   app.dom.window.close();
+  }
 });
 
 test('closing a project pauses and releases its video; reopening recreates it', () => {
-  const app = boot();
+  const app = boot({page:'motion'});
   const button = app.document.querySelector('.work[data-id="24"]');
   button.focus(); button.click();
   const video = app.document.querySelector('#modal video');
@@ -145,7 +152,7 @@ test('closing a project pauses and releases its video; reopening recreates it', 
 });
 
 test('web-optimized Motion works open local compressed videos without preloading', () => {
-  const app = boot();
+  const app = boot({page:'motion'});
   const added = app.evaluate('works.filter(work=>work.cover.startsWith("media/motion/"))');
   assert.equal(added.length, 10);
   assert.equal(new Set(added.map(work => work.cover)).size, 10);
@@ -205,7 +212,7 @@ test('nested dialogs trap focus, retain lightbox controls, and restore the opene
 
 test('mobile and reduced motion skip heavy effects; contact dialogs remain usable', () => {
   for (const options of [{mobile:true}, {reduced:true}]) {
-    const app = boot(options);
+    const app = boot({...options, page:'home'});
     assert.equal(app.idle.length, 0);
     assert.equal(app.document.querySelectorAll('.dome-gallery,.lanyard-wrapper,.char').length, 0);
     const button = app.document.querySelector('#heroWechat'); button.focus(); button.click();
@@ -241,7 +248,7 @@ test('visibility lifecycle stops on scroll, hidden tab, dialog and reduced-motio
 });
 
 test('title settles with no queued frames and restarts only for pointer input', () => {
-  const app = boot(), title = app.document.querySelector('[data-text-pressure]');
+  const app = boot({page:'home'}), title = app.document.querySelector('[data-text-pressure]');
   app.tick(); app.visible(title, true); app.tick();
   assert.equal(app.frames.size, 0);
   app.window.dispatchEvent(new app.window.MouseEvent('pointermove', {clientX:50, clientY:50}));
@@ -255,7 +262,7 @@ test('title settles with no queued frames and restarts only for pointer input', 
 });
 
 test('dome uses thumbnails, pauses its RAF loop offscreen and opens originals by keyboard', () => {
-  const app = boot(); app.tick();
+  const app = boot({page:'home'}); app.tick();
   const dome = app.document.querySelector('.dome-gallery');
   app.visible(dome, true); app.visible(dome, true);
   assert.equal(dome.querySelectorAll('.dome-item').length, 192);
@@ -274,7 +281,7 @@ test('dome uses thumbnails, pauses its RAF loop offscreen and opens originals by
 });
 
 test('dome pointer drag does not open a lightbox, but a single tap does', () => {
-  const app = boot(); app.tick();
+  const app = boot({page:'home'}); app.tick();
   const dome = app.document.querySelector('.dome-gallery');
   app.visible(dome, true); app.visible(dome, true);
   const button = dome.querySelector('.dome-item:not(.is-back) button');
@@ -324,7 +331,7 @@ test('external stylesheet parses and all first-page menu previews use local thum
   const css = require('rrweb-cssom');
   const sheet = fs.readFileSync(path.join(root, 'assets/site.css'), 'utf8');
   assert.ok(css.parse(sheet).cssRules.length > 0);
-  const app = boot();
+  const app = boot({page:'home'});
   for (const image of app.document.querySelectorAll('.flowing-img')) {
     const match = image.style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/);
     assert.ok(match, image.outerHTML);
@@ -347,7 +354,7 @@ test('floating eye integrates with the real page, styles, work/lightbox and cont
   assert.equal(styles.position, 'fixed');
   assert.equal(styles.width, '100px');
   assert.equal(styles.backgroundColor, 'rgba(0, 0, 0, 0)');
-  assert.equal(app.document.querySelectorAll('.work').length, 28);
+  assert.equal(app.document.querySelectorAll('.work').length, 6);
   app.document.querySelector('.work[data-id="1"]').click();
   assert.equal(eye.parentElement.id, 'modal');
   eye.focus();
@@ -410,7 +417,7 @@ test('eye shortcuts reuse actual contact details and survive switching contact d
 });
 
 test('mower TVC uses the supplied cover and is the first regular Motion card, followed by the keyboard', () => {
-  const app = boot();
+  const app = boot({page:'motion'});
   assert.equal(app.document.querySelector('#motion .work.featured'), null);
   const cards = app.document.querySelectorAll('#motion .work-grid .work');
   assert.equal(cards[0].dataset.id, '37');
@@ -430,20 +437,21 @@ test('mower TVC uses the supplied cover and is the first regular Motion card, fo
 
 test('all categories use regular grids, with the selected removals and AIGC collection in its new slot', () => {
   for (const mobile of [false, true]) {
-    const app = boot({mobile});
+    const app = boot({mobile, page:'keyboards'});
     assert.equal(app.document.querySelectorAll('.work.featured').length, 0);
-    assert.equal(app.document.querySelectorAll('.work-grid > .work').length, 28);
-    for (const id of [5, 7, 10, 14]) {
+    assert.equal(app.document.querySelectorAll('.work-grid > .work').length, 6);
+    for (const id of [5, 6, 7, 10, 14]) {
       assert.equal(app.evaluate(`works.some(work => work.id === ${id})`), false);
       assert.equal(app.document.querySelector(`.work[data-id="${id}"]`), null);
     }
-    const ids = section => [...app.document.querySelectorAll(`#${section} .work-grid > .work`)].map(node => Number(node.dataset.id));
-    assert.deepEqual(ids('rendering'), [1, 2, 3, 4, 6, 8, 9]);
-    assert.deepEqual(ids('aigc'), [12, 13, 11, 15, 16, 17, 18, 19, 20]);
-    assert.equal(app.document.querySelector('#rendering .stat b').textContent, '07');
-    assert.equal(app.document.querySelector('#aigc .stat b').textContent, '09');
-    app.document.querySelector('.work[data-id="11"]').click();
-    assert.equal(app.document.querySelectorAll('#modal .gallery img').length, 7);
+    assert.deepEqual([...app.document.querySelectorAll('#rendering .work')].map(node => Number(node.dataset.id)), [1, 2, 3, 4, 8, 9]);
+    assert.equal(app.document.querySelector('#rendering .stat b').textContent, '06');
+    const aigc = boot({mobile, page:'aigc'});
+    assert.deepEqual([...aigc.document.querySelectorAll('#aigc .work')].map(node => Number(node.dataset.id)), [12, 13, 11, 15, 16, 17, 18, 19, 20]);
+    assert.equal(aigc.document.querySelector('#aigc .stat b').textContent, '09');
+    aigc.document.querySelector('.work[data-id="11"]').click();
+    assert.equal(aigc.document.querySelectorAll('#modal .gallery img').length, 7);
+    aigc.dom.window.close();
     app.dom.window.close();
   }
 });
@@ -480,8 +488,7 @@ test('keyboard collection preserves original media and merges selected KICK and 
   ];
   assert.deepEqual(Array.from(work.images, src => decodeURIComponent(src).split('/').pop()), expected);
   assert.equal(new Set(work.images).size, expected.length);
-  const air = app.evaluate('works.find(work => work.id === 6)');
-  for (const src of air.images.slice(0, 5)) assert.ok(work.images.includes(src), src);
+  assert.equal(app.evaluate('works.some(work => work.id === 6)'), false);
   const button = app.document.querySelector('.work[data-id="8"]');
   assert.equal(button.querySelector('img').getAttribute('src'), work.cover);
   button.click();
@@ -489,7 +496,7 @@ test('keyboard collection preserves original media and merges selected KICK and 
   assert.deepEqual([...app.document.querySelectorAll('#modal .gallery img, #modal .gallery video')].map(el => el.getAttribute('src')), Array.from(work.images.slice(1)));
   assert.equal(app.document.querySelector('#modal .gallery video').preload, 'none');
   app.document.querySelector('#modal .gallery [data-lightbox-src]').click();
-  assert.equal(app.document.querySelector('#lightbox img').getAttribute('src'), air.cover);
+  assert.equal(decodeURIComponent(app.document.querySelector('#lightbox img').getAttribute('src')), '作品集文件/场景23-1.webp');
   app.dom.window.close();
 });
 
@@ -503,5 +510,93 @@ test('floating contacts have no outer circles and retain full-size hit targets',
     assert.equal(style.borderTopWidth, '0px');
     assert.equal(style.boxShadow, 'none');
   }
+  app.dom.window.close();
+});
+
+test('four standalone pages have consistent navigation, active labels and isolated content', () => {
+  const pages = [['home', 'index.html', '首页', 0], ['keyboards', 'keyboards.html', '键盘', 6], ['aigc', 'aigc.html', 'AIGC', 9], ['motion', 'motion.html', '动画', 12]];
+  for (const mobile of [false, true]) for (const [page, file, label, count] of pages) {
+    const app = boot({page, mobile});
+    const links = [...app.document.querySelectorAll('.nav a')];
+    assert.deepEqual(links.map(a => a.textContent), ['Home', 'Keyboards', 'AIGC', 'Motion']);
+    assert.deepEqual(links.map(a => a.getAttribute('href')), pages.map(p => p[1]));
+    const current = app.document.querySelectorAll('.nav [aria-current="page"]');
+    assert.equal(current.length, 1);
+    assert.equal(current[0].getAttribute('href'), file);
+    assert.match(app.document.title, new RegExp(label));
+    assert.equal(app.document.querySelectorAll('.work').length, count);
+    assert.equal(app.document.querySelectorAll('.portfolio-section').length, page === 'home' ? 0 : 1);
+    assert.equal(app.document.querySelectorAll('h1').length, 1);
+    assert.equal(app.document.querySelectorAll('.site-header').length, 1);
+    assert.equal(app.document.querySelector('.site-logo').getAttribute('href'), 'index.html');
+    assert.equal(app.document.querySelector('link[href="assets/pages/' + page + '.css"]') !== null, true);
+    for (const resource of app.document.querySelectorAll('script[src],link[rel="stylesheet"]')) {
+      const src = resource.getAttribute('src') || resource.getAttribute('href');
+      assert.ok(fs.existsSync(path.join(root, src)), `${file} is missing ${src}`);
+    }
+    if (page !== 'home') {
+      assert.equal(app.document.querySelector('.dome-gallery,.home-hero,.lanyard-wrapper,#pixelBlastBg'), null);
+      assert.equal(app.document.querySelector('script[src="assets/folder-images.js"]'), null);
+      assert.equal(app.idle.length, 0);
+    }
+    for (const anchor of app.document.querySelectorAll('a[href]')) {
+      const href = anchor.getAttribute('href');
+      if (!/^https?:/.test(href) && /\.html(?:#.*)?$/.test(href)) assert.ok(fs.existsSync(path.join(root, href.split('#')[0])));
+      if (href.startsWith('#') && href.length > 1) assert.ok(app.document.querySelector(href));
+    }
+    app.window.openWechat(); app.key('Escape');
+    app.window.openEmail(); app.key('Escape');
+    app.dom.window.close();
+  }
+});
+
+test('standalone pages initialize over file URLs without fetch, modules or server routing', () => {
+  for (const page of ['home', 'keyboards', 'aigc', 'motion']) {
+    const app = boot({page, protocol:'file:'});
+    assert.equal(app.document.querySelector('script[type="module"]'), null);
+    assert.ok(app.document.querySelector('#app').children.length);
+    assert.equal(app.document.querySelector('.nav a').href, 'file://portfolio.test/index.html');
+    app.dom.window.close();
+  }
+});
+
+test('contact QR keeps its native ratio and close controls remain absolutely positioned', () => {
+  for (const mobile of [false, true]) {
+    const app = boot({mobile, effects:true});
+    app.window.openWechat();
+    const card = app.document.querySelector('.wechat-card');
+    // Include the desktop glow class even when mobile skips the effect.
+    card.classList.add('border-glow-card');
+    const qr = card.querySelector('.qr-frame img');
+    assert.equal(qr.getAttribute('width'), '679');
+    assert.equal(qr.getAttribute('height'), '695');
+    const style = app.window.getComputedStyle(qr);
+    assert.equal(style.height, 'auto');
+    assert.equal(style.width, '100%');
+    assert.equal(style.display, 'block');
+    assert.equal(style.objectFit, 'contain');
+    assert.equal(app.window.getComputedStyle(card).overflowY, 'auto');
+    assert.equal(app.window.getComputedStyle(card.querySelector('.wechat-close')).position, 'absolute');
+    app.evaluate(card.querySelector('.wechat-close').getAttribute('onclick'));
+    assert.equal(app.document.querySelector('#wechatModal').classList.contains('open'), false);
+    app.window.openEmail();
+    assert.equal(app.window.getComputedStyle(app.document.querySelector('.wechat-close')).position, 'absolute');
+    app.key('Escape');
+    app.dom.window.close();
+  }
+});
+
+test('project and contact dialogs no longer load or display distortion waves', () => {
+  const app = boot({effects:true});
+  app.document.querySelector('.work').click();
+  assert.equal(app.document.querySelector('#modal').classList.contains('open'), true);
+  app.key('Escape');
+  app.window.openWechat();
+  app.window.openEmail();
+  assert.equal(app.document.querySelector('.dialog-wave-layer,script[src$="waves.js"]'), null);
+  assert.equal(app.window.PortfolioWaves, undefined);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'), /waves\.js|dialog-wave|portfolio:dialogopen/);
+  assert.equal(fs.existsSync(path.join(root, 'assets/waves.js')), false);
+  app.key('Escape');
   app.dom.window.close();
 });

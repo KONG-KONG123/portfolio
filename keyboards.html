@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>键盘 | 空空Studio</title>
+  <meta name="description" content="空空Studio键盘 · 产品渲染、AIGC 视觉与动画作品集" />
+  <link rel="icon" type="image/png" sizes="500x500" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="stylesheet" href="assets/site.css" />
+  <link rel="stylesheet" href="assets/effects.css" />
+  <link rel="stylesheet" href="assets/pages.css" />
+  <link rel="stylesheet" href="assets/pages/keyboards.css" />
+</head>
+<body data-page="keyboards">
+  <div id="pageLoader" hidden role="status">
+    <div class="loader-content"><canvas width="128" height="128" aria-hidden="true"></canvas><span>正在加载，请稍后</span></div>
+  </div>
+  <button id="eyeTracker" type="button" hidden aria-label="联系方式，双击展开，方向键移动，Home 键复位" title="拖动眼睛，双击展开联系方式" aria-keyshortcuts="Enter Space ArrowUp ArrowDown ArrowLeft ArrowRight Home" aria-expanded="false" aria-controls="eyeContacts">
+    <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">
+      <defs><clipPath id="eyeTrackerClip"><path d="M30 6H70A24 24 0 0 1 94 30V70A24 24 0 0 1 70 94H30A24 24 0 0 1 6 70V30A24 24 0 0 1 30 6Z" /></clipPath></defs>
+      <path class="eye-body" d="M30 6H70A24 24 0 0 1 94 30V70A24 24 0 0 1 70 94H30A24 24 0 0 1 6 70V30A24 24 0 0 1 30 6Z" />
+      <g clip-path="url(#eyeTrackerClip)" fill="#fafafa"><g data-eye><rect /></g><g data-eye><rect /></g></g>
+    </svg>
+  </button>
+  <div id="eyeContacts" role="group" aria-label="联系方式" hidden>
+    <button type="button" data-eye-contact="wechat" title="微信" aria-label="微信"><img class="contact-symbol" src="logo/contact-wechat.svg" width="28" height="28" alt="" /></button>
+    <button type="button" data-eye-contact="email" title="邮箱" aria-label="邮箱"><img class="contact-symbol" src="logo/contact-mail.svg" width="28" height="28" alt="" /></button>
+    <a data-eye-contact="xiaohongshu" target="_blank" rel="noopener noreferrer" title="小红书" aria-label="小红书"><img src="logo/xiaohongshu.svg" width="28" height="28" alt="" /></a>
+    <a data-eye-contact="zcool" target="_blank" rel="noopener noreferrer" title="站酷" aria-label="站酷"><img src="logo/zhanku123.svg" width="28" height="28" alt="" /></a>
+    <a data-eye-contact="behance" target="_blank" rel="noopener noreferrer" title="Behance" aria-label="Behance"><img src="logo/Behance.svg" width="28" height="28" alt="" /></a>
+  </div>
+  <script src="assets/effects.js"></script>
+  <div id="glow"></div>
+  <div id="cursor" class="cursor"></div>
+  <div id="scrollProgress" class="scroll-progress"></div>
+  <header class="site-header"><a class="site-logo" href="index.html" aria-label="Home"><svg id="defaultLogo" width="36" height="28" viewBox="0 0 322 244" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20,21.888888888061047 L21,222.88888888806105 L74,223.88888888806105 L71.77777099609375,138 Q116,173.88888888806105 134.77777099609375,224 L190,222.88888888806105 Q176,171.88888888806105 114.77777099609375,122 Q152,97.88888888806105 174.77777099609375,58 L224.77777099609375,58 L164.77777099609375,122 Q216,171.88888888806105 245,222.88888888806105 L301,222.88888888806105 Q277,172.88888888806105 220.77777099609375,122 Q276,82.88888888806105 301.77777099609375,20 L135.77777099609375,20 Q113,74.88888888806105 72.77777099609375,107 L73.77777099609375,21 L20,21.888888888061047 Z" fill="currentColor"/></svg></a><nav class="nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="keyboards.html" class="active" aria-current="page">Keyboards</a><a href="aigc.html">AIGC</a><a href="motion.html">Motion</a></nav><button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle theme"></button></header>
+  <button id="backToTop" class="back-to-top" type="button" aria-label="Back to top">↑</button>
+  <main id="app"></main>
+  <div id="modal" class="modal" aria-hidden="true" inert></div>
+  <div id="lightbox" class="lightbox" aria-hidden="true" inert></div>
+  <div id="wechatModal" class="wechat-modal" aria-hidden="true" inert></div>
+  <script src="assets/media-info.js"></script>
+  <script src="assets/runtime.js"></script>
+  <script src="assets/portfolio-data.js"></script>
+  <script src="assets/pages/keyboards.js"></script>
+  <script src="assets/portfolio.js"></script>
+</body>
+</html>

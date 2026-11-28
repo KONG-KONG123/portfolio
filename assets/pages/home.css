@@ -1,0 +1,2 @@
+.mobile-section-links { display: flex; flex-wrap: wrap; gap: 24px; }
+.mobile-section-links a { display: flex; align-items: center; min-height: 44px; font-size: 18px; border-bottom: 1px solid #777; }
