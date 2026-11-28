@@ -75,10 +75,12 @@
   let W = 0, H = 0, DPR = 1, stageX = 0, stageW = 0, portrait = false;
   let sealScale = 1, tagScale = 1, presenceX = 0;
   let logoW = 0, logoH = 0, logoTop = 0;
-  let gridPitch = 0, gridInk, gridEngaged = false, gridAmount = 0, gridX = 0.5, gridY = 0.5;
+  let gridPitch = 0, gridInk, pointerInside = false, gridAmount = 0, gridX = 0.5, gridY = 0.5;
   const keyboardSeal = sceneItems.find(item => item.id === 'seal1');
   const motionSeal = sceneItems.find(item => item.id === 'seal3');
   let mx = 1, my = 0.53, tx = mx, ty = my, radius = 0.175, targetRadius = radius;
+  const lensPositionKey = 'portfolio-prism-position-v1';
+  let lensPositionChanged = false;
   let pointerId = null, hovered = null, dragged = null, resizing = false, moved = false;
   let downX = 0, downY = 0, initialX = 0, initialY = 0, initialRadius = radius;
   let frame = 0, lastTime = 0, phase = 0, fontsReady = false, visible = true, dirty = true;
@@ -88,6 +90,20 @@
     seal1:[.40,.225], seal2:[.90,.46], seal3:[.04,.86], seal4:[.64,.68],
     tag1:[.76,.205], tag2:[.64,.414], tag3:[.21,.485], tag4:[.78,.885]
   };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(lensPositionKey));
+    if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) {
+      mx = tx = clamp(saved.x, 0, 1);
+      my = ty = clamp(saved.y, 0, 1);
+    }
+  } catch { /* The lens also works when browser storage is unavailable. */ }
+
+  function rememberLensPosition() {
+    if (!lensPositionChanged) return;
+    lensPositionChanged = false;
+    try { localStorage.setItem(lensPositionKey, JSON.stringify({x:tx, y:ty})); } catch {}
+  }
 
   function itemBasePos(it) {
     return {x:it.restX + it.dx, y:it.restY + it.dy};
@@ -723,15 +739,15 @@
     const vx = (tx - mx) * step, vy = (ty - my) * step;
     mx += vx; my += vy;
     radius += (targetRadius - radius) * step;
-    if (gridEngaged) { gridX = mx; gridY = my; }
-    const gridDelta = (gridEngaged && !motion.matches ? 1 : 0) - gridAmount;
+    if (pointerInside) { gridX = mx; gridY = my; }
+    const gridDelta = (pointerInside && !motion.matches ? 1 : 0) - gridAmount;
     gridAmount += Math.abs(gridDelta) < .004 || motion.matches ? gridDelta : gridDelta * (1 - Math.exp(-10 * dt));
     let moving = Math.abs(tx - mx) + Math.abs(ty - my) + Math.abs(targetRadius - radius) > .0004 || gridDelta !== 0;
     for (const it of sceneItems) {
       const pos = itemBasePos(it);
       const dx = mx * W - pos.x, dy = my * H - pos.y;
       const distance = Math.hypot(dx, dy);
-      const pull = motion.matches || dragged || coarse.matches ? 0 : Math.max(0, 1 - distance / (130 * sealScale)) * (hovered === it ? .22 : .10);
+      const pull = !pointerInside || motion.matches || dragged || coarse.matches ? 0 : Math.max(0, 1 - distance / (130 * sealScale)) * (hovered === it ? .22 : .10);
       const zoom = dragged === it ? 1.11 : hovered === it ? 1.08 : 1;
       it.mx += (dx * pull - it.mx) * step;
       it.my += (dy * pull - it.my) * step;
@@ -787,12 +803,15 @@
   function aim(event) {
     const rect = field.getBoundingClientRect();
     const x = event.clientX - rect.left, y = event.clientY - rect.top;
-    gridEngaged = x >= 0 && x <= W && y >= 0 && y <= H;
+    pointerInside = x >= 0 && x <= W && y >= 0 && y <= H;
     if (resizing) {
       targetRadius = clamp(initialRadius + ((x-downX) - (y-downY)*.6) / H * .65, .055, .46);
       sizeText();
     } else {
-      tx = clamp(x/W, 0, 1); ty = clamp(y/H, 0, 1);
+      if (pointerInside) {
+        tx = x / W; ty = y / H;
+        lensPositionChanged = true;
+      }
       if (dragged) {
         moved ||= Math.hypot(x-downX, y-downY) > 5;
         dragged.dx = clamp(initialX + x-downX, -stageW * .45, stageW * .45);
@@ -828,12 +847,21 @@
     if (W && !motion.matches && (pointerId === null || pointerId === event.pointerId)) aim(event);
   }, {passive:true});
 
+  function endHover() {
+    pointerInside = false;
+    hovered = null;
+    field.style.cursor = '';
+    dirty = true;
+    rememberLensPosition();
+    requestPaint();
+  }
+
   function release(event) {
+    if (pointerId !== null && event.pointerId != null && event.pointerId !== pointerId) return;
     if (event.type === 'blur' || event.type === 'pointercancel' || event.pointerType === 'touch') {
-      gridEngaged = false;
-      requestPaint();
+      endHover();
     }
-    if (pointerId === null || (event.pointerId != null && event.pointerId !== pointerId)) return;
+    if (pointerId === null) return;
     const link = event.type === 'pointerup' && !moved && dragged?.href;
     if (resizing) suppressContextUntil = performance.now() + 350;
     const id = pointerId;
@@ -854,12 +882,7 @@
     if (resizing || event.ctrlKey || performance.now() < suppressContextUntil) event.preventDefault();
   });
   field.addEventListener('pointerleave', () => {
-    if (pointerId !== null || motion.matches) return;
-    gridEngaged = false;
-    tx = 1; ty = .53; hovered = null;
-    field.style.cursor = '';
-    dirty = true;
-    requestPaint();
+    if (pointerId === null && !motion.matches) endHover();
   });
   sizeButton.addEventListener('click', () => {
     const presets = [.11, .175, .28, .38];
@@ -873,8 +896,10 @@
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     if (document.hidden || !visible) {
-      gridEngaged = false;
+      pointerInside = false;
       gridAmount = 0;
+      hovered = null;
+      rememberLensPosition();
       return;
     }
     dirty = true;
@@ -888,6 +913,7 @@
   }
   if ('ResizeObserver' in window) new ResizeObserver(requestPaint).observe(field);
   window.addEventListener('resize', requestPaint);
+  window.addEventListener('pagehide', rememberLensPosition);
   window.addEventListener('pageshow', suspendOrPaint);
   document.addEventListener('visibilitychange', suspendOrPaint);
   motion.addEventListener('change', suspendOrPaint);
