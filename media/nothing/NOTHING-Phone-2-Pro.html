@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; media-src data:; base-uri 'none'; form-action 'none'">
 <title>Phone (2) Pro — NOTHING</title>
-<link rel="preload" as="image" href="assets/cover.8b763ad82ff9.webp" imagesrcset="assets/cover-800.4e9dbc177533.webp 800w, assets/cover-1440.f604d7d7d96b.webp 1440w, assets/cover.8b763ad82ff9.webp 2560w" imagesizes="(max-width: 860px) calc(100vw - 12px), (max-width: 1100px) min(120vh, calc(100vw - 160px)), min(120vh, calc(100vw - 256px), 1740px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/cover.8b763ad82ff9.webp" imagesrcset="assets/cover-800.4e9dbc177533.webp 800w, assets/cover-1440.f604d7d7d96b.webp 1440w, assets/cover.8b763ad82ff9.webp 2560w" imagesizes="(max-width: 860px) calc(100vw - 12px), (max-width: 1100px) min(120vh, calc(100vw - 152px)), min(120vh, 1740px, calc(100vw - clamp(152px, 11.6vw, 280px) - clamp(286px, 23vw, 440px) - clamp(32px, 2.8vw, 72px)))" fetchpriority="high">
 <link rel="icon" href="data:,">
 <style>
 @font-face{font-family:'SHSerif';font-weight:200;font-style:normal;font-display:swap;src:url(assets/serif-extralight.b3f3d91dcb21.woff2) format('woff2')}
@@ -36,19 +36,31 @@ figure{position:relative;overflow:hidden;border-radius:3px}
 ::selection{background:var(--steel);color:#fff}
 
 /* ========== 背景：一整块连续画布 ========== */
-#bg{position:fixed;inset:0;z-index:-3;background:rgb(var(--bg));overflow:hidden;pointer-events:none}
-#bg .lt{position:absolute;inset:0;background:radial-gradient(var(--lr) circle at var(--lx) var(--ly),rgba(var(--lc),calc(var(--la)*.62)) 0%,rgba(var(--lc),calc(var(--la)*.26)) 34%,rgba(var(--lc),0) 70%)}
-#bg .bl{position:absolute;border-radius:50%;filter:blur(110px);will-change:transform}
-#bg .b1{width:72vmax;height:72vmax;left:-28vmax;top:-34vmax;background:#232F47;opacity:calc(.12 + .38*var(--dk));animation:dr1 28s ease-in-out infinite alternate}
-#bg .b2{width:60vmax;height:60vmax;right:-22vmax;bottom:-28vmax;background:#6F86A8;opacity:calc(.13 + .15*var(--dk));animation:dr2 23s ease-in-out infinite alternate}
-#bg .b3{width:44vmax;height:44vmax;left:30vw;top:30vh;background:#D8E1EA;opacity:calc(.05 + .12*(1 - var(--dk)));animation:dr3 31s ease-in-out infinite alternate}
-@keyframes dr1{to{transform:translate3d(12vw,10vh,0) scale(1.12)}}
-@keyframes dr2{to{transform:translate3d(-10vw,-8vh,0) scale(1.18)}}
-@keyframes dr3{to{transform:translate3d(-14vw,12vh,0) scale(.9)}}
-#dots{position:fixed;inset:0;z-index:-2;pointer-events:none}
-#glow{position:fixed;left:0;top:0;width:480px;height:480px;margin:-240px 0 0 -240px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(238,243,250,calc(.06*var(--dk) + .025)),transparent 62%)}
-#grain{position:fixed;inset:0;z-index:95;pointer-events:none;opacity:.028;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
-#vig{position:fixed;inset:0;z-index:94;pointer-events:none;background:radial-gradient(ellipse 120% 100% at 50% 50%,transparent 60%,rgba(0,0,0,calc(.08 + .12*var(--dk))) 100%)}
+#bg {
+  position:fixed; inset:0; z-index:-3; pointer-events:none;
+  background-color:rgb(var(--bg));
+  background-image:radial-gradient(var(--lr) circle at var(--lx) var(--ly),
+    rgba(var(--lc),calc(var(--la)*.68)), rgba(var(--lc),0));
+}
+/* Stationary, device-pixel dither breaks up long bands in the slow gradient. */
+#bg::after {
+  content:""; position:absolute; inset:0; opacity:.021;
+  background:url("assets/dither.3c4bbea062ac.png") 0 0 / var(--dither-size,128px) repeat;
+  image-rendering:pixelated;
+}
+#dots {
+  position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none;
+  color:color-mix(in srgb,#20334b,#dce9f8 calc(var(--dk)*100%));
+  background-color:color-mix(in srgb,currentColor 15%,transparent);
+  mask-image:radial-gradient(circle,#000 .62px,transparent 1.58px);
+  mask-size:var(--dot-pitch,20px) var(--dot-pitch,20px);
+  mask-position:0 0; mask-repeat:repeat;
+}
+#dot-light {
+  position:absolute; left:0; top:0; width:clamp(300px,32vmax,520px); aspect-ratio:1;
+  translate:-50% -50%; opacity:0;
+  background:radial-gradient(closest-side,currentColor,transparent);
+}
 
 /* ========== 字体体系（克制、纤细、轻盈） ========== */
 .d0,.d1,.wm{font-family:var(--serif);font-weight:300;line-height:1.12;letter-spacing:.02em}
@@ -141,7 +153,13 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 #lb .x{position:fixed;right:40px;top:28px}
 
 /* ========== 01 首屏（建筑感精密光环 + 对角杂志构图） ========== */
-.hero{position:relative;height:100vh;min-height:720px;padding:0;overflow:hidden;display:block}
+.hero{
+  --hero-edge:clamp(76px,5.8vw,140px); --hero-title:clamp(286px,23vw,440px); --hero-gap:clamp(32px,2.8vw,72px);
+  position:relative; min-height:max(720px,100svh); overflow:hidden;
+  display:grid; grid-template-columns:var(--hero-title) minmax(0,1fr); grid-template-rows:auto auto;
+  align-content:center; gap:clamp(22px,3vh,36px) var(--hero-gap);
+  padding:118px var(--hero-edge) clamp(172px,18vh,220px);
+}
 .hero .bg-word{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) translate3d(calc(var(--hx2,0)*-18px),calc(var(--hy2,0)*-12px),0);font-family:var(--serif);font-weight:200;font-size:clamp(140px,20vw,320px);letter-spacing:.18em;white-space:nowrap;color:rgba(238,243,250,.032);pointer-events:none;z-index:0;user-select:none}
 .hero .dial{position:absolute;left:50%;top:52%;width:min(78vmin,780px);height:min(78vmin,780px);transform:translate(-50%,-50%) scale(calc(1 + var(--p,0)*.08));pointer-events:none;z-index:1}
 .hero .dial svg{width:100%;height:100%;overflow:visible}
@@ -150,32 +168,32 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 @keyframes hspin{to{transform:rotate(360deg)}}
 .hero .dial .garc{stroke:rgba(238,243,250,.42);stroke-width:1.6;stroke-linecap:round;fill:none;filter:drop-shadow(0 0 10px rgba(238,243,250,.45));transition:stroke .3s,stroke-width .3s,filter .3s}
 .hero.burst .dial .garc{stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 22px rgba(238,243,250,1))}
-.hero .stage-reticle{position:absolute;inset:96px var(--gut) 52px;border:1px solid rgba(238,243,250,.11);border-radius:4px;pointer-events:none;z-index:3}
+.hero .stage-reticle{position:absolute;inset:96px calc(var(--hero-edge) - 24px) 52px;border:1px solid rgba(238,243,250,.11);border-radius:4px;pointer-events:none;z-index:3}
 .hero .stage-reticle::before,.hero .stage-reticle::after{content:"";position:absolute;width:14px;height:14px;border-color:rgba(238,243,250,.45);border-style:solid}
 .hero .stage-reticle::before{left:-1px;top:-1px;border-width:1.5px 0 0 1.5px}
 .hero .stage-reticle::after{right:-1px;bottom:-1px;border-width:0 1.5px 1.5px 0}
 .hero .dial{z-index:1;opacity:.75}
 .hero .bg-word{z-index:0;color:rgba(238,243,250,.035)}
-.hero .ph{position:absolute;left:50%;bottom:clamp(150px,18vh,180px);width:min(120vh,calc(100% - 2*var(--gut) - 32px),1740px);height:auto;aspect-ratio:16/9;transform:translateX(-50%);z-index:2;perspective:1400px}
+.hero .ph{grid-area:1/2/3/3;place-self:center;position:relative;width:min(100%,120vh,1740px);min-width:0;aspect-ratio:16/9;z-index:2;perspective:1400px}
 .hero .ph .tilt{width:100%;height:100%;transition:transform .25s linear;position:relative;border-radius:3px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.62),0 0 0 1px rgba(238,243,250,.1)}
 .hero .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.hero .tl{position:absolute;left:calc(var(--gut) + 28px);top:118px;z-index:4;max-width:520px}
+.hero .tl{grid-area:1/1;align-self:end;min-width:0;z-index:4}
 .hero .tl .badge{display:inline-flex;align-items:center;gap:10px;padding:6px 14px;border-radius:999px;border:1px solid rgba(238,243,250,.16);background:rgba(15,21,35,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);margin-bottom:18px}
 .hero .tl .badge i{width:6px;height:6px;border-radius:50%;background:var(--signal);box-shadow:0 0 10px var(--signal)}
-.hero .tl h1{font-family:var(--serif);font-weight:200;font-size:clamp(52px,5.6vw,88px);line-height:1.02;letter-spacing:-.015em}
-.hero .tl .pro-line{display:flex;align-items:center;gap:18px;margin-top:8px}
+.hero .tl h1{font-family:var(--serif);font-weight:200;font-size:clamp(52px,5vw,88px);line-height:1.02;letter-spacing:-.015em;white-space:nowrap}
+.hero .tl .pro-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:8px}
 .hero .tl .pro-line .rule{width:52px;height:1px;background:linear-gradient(90deg,var(--signal),rgba(238,243,250,.55))}
 .hero .tl .pro-line em{font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(38px,4vw,62px);line-height:1;color:var(--silver)}
-.hero .tl .pro-line .materials{font-family:var(--serif);font-weight:300;font-size:clamp(12px,1.05vw,16px);letter-spacing:.07em;opacity:.86;padding-left:10px;border-left:1px solid rgba(238,243,250,.2)}
-.hero .tr{position:absolute;right:calc(var(--gut) + 28px);top:122px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px;text-align:right}
+.hero .tl .pro-line .materials{font-family:var(--serif);font-weight:300;font-size:clamp(12px,1.05vw,16px);letter-spacing:.07em;opacity:.86;padding-left:10px;border-left:1px solid rgba(238,243,250,.2);white-space:nowrap}
+.hero .tr{grid-area:2/1;align-self:start;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .hero .tr a{display:inline-flex;align-items:center;gap:12px;padding:7px 14px;border-radius:999px;border:1px solid rgba(238,243,250,.2);background:rgba(5,7,11,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:11px;letter-spacing:.18em;opacity:.68;transition:.35s var(--ease)}
 .hero .tr a b{font-weight:400;color:var(--steel)}
 .hero .tr a:hover{opacity:1;border-color:rgba(238,243,250,.48);transform:translateX(-4px)}
-.hero .bl-bar{position:absolute;left:calc(var(--gut) + 28px);bottom:74px;z-index:4}
+.hero .bl-bar{position:absolute;left:var(--hero-edge);bottom:74px;z-index:4}
 .hero .bl-bar .coord{display:block;margin-bottom:12px;opacity:.42;font-size:10.5px;letter-spacing:.24em}
 .hero .sc-mid{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px}
 .hero .sc-mid i{width:1px;height:42px;background:linear-gradient(rgba(238,243,250,.8),transparent);animation:hint 2.4s var(--ease) infinite;transform-origin:top}
-.hero .br-copy{position:absolute;right:calc(var(--gut) + 28px);bottom:74px;z-index:4;max-width:min(38%,430px);text-align:right}
+.hero .br-copy{position:absolute;right:max(124px,var(--hero-edge));bottom:74px;z-index:4;max-width:min(38%,430px);text-align:right}
 .hero .br-copy .copy{max-width:none;font-size:14.5px;line-height:1.55;opacity:.84}
 @keyframes hint{0%{transform:scaleY(0)}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
@@ -212,6 +230,7 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 .white figure{grid-column:6/13;aspect-ratio:16/10}
 
 /* ========== 06 光 ========== */
+.glyph{overflow-x:clip}
 .glyph .g{align-items:center}
 .glyph .halo{grid-column:1/8;position:relative}
 .glyph .halo::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(closest-side,rgba(150,180,220,calc(.16 + var(--p,0)*.28)),transparent);filter:blur(30px);animation:breathe 4s ease-in-out infinite;pointer-events:none}
@@ -559,6 +578,19 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 
 /* ========== 响应式 ========== */
 @media (max-width:1100px){:root{--gut:64px}}
+@media (min-width:1101px) and (max-width:1799px){
+  .hero .tl .pro-line .materials{flex-basis:100%;border:0;padding-left:0}
+}
+@media (min-width:861px) and (max-width:1100px){
+  .hero{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;row-gap:38px;padding-bottom:76px}
+  .hero .tl{align-self:center}
+  .hero .tr{grid-area:1/2;place-self:center end;align-items:flex-end}
+  .hero .ph{grid-area:2/1/3/-1}
+  .hero .bl-bar,.hero .br-copy{position:static;align-self:end;max-width:none}
+  .hero .bl-bar{grid-area:3/1}
+  .hero .br-copy{grid-area:3/2;margin-right:calc(124px - var(--hero-edge))}
+  .hero .sc-mid{display:none}
+}
 @media (max-width:860px){
   :root{--gut:20px}
   body{font-size:15px}
@@ -569,6 +601,8 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
   .hero{height:auto;min-height:100svh;padding:96px 20px 44px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
   .hero .stage-reticle,.hero .tr,.hero .sc-mid,.hero .bg-word{display:none}
   .hero .tl,.hero .ph,.hero .bl-bar,.hero .br-copy{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;max-width:none;text-align:left;z-index:4}
+  .hero .tl{align-self:stretch}
+  .hero .br-copy{padding-right:clamp(56px,16vw,82px)}
   .hero .ph{width:calc(100% + 28px);height:auto;aspect-ratio:3/2;margin:8px -14px}
   .hero .dial{width:86vw;height:86vw;top:52%}
   .strips{height:52vh;gap:8px}
@@ -601,6 +635,7 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
   #nav .acts a.on::after{content:"";position:absolute;inset:auto 12px 3px;height:1px;background:currentColor;opacity:.55;transform:scaleX(var(--act-progress,0));transform-origin:left}
 }
 @media (prefers-reduced-motion:reduce){
+  #dot-light{display:none}
   [data-tilt] .tilt{transform:none!important}
   *{animation:none!important;transition:none!important}
   [data-r],figure[data-r],.split .ch{opacity:1!important;transform:none!important;clip-path:none!important}
@@ -610,11 +645,8 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 </head>
 <body>
 
-<div id="bg"><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><div class="lt"></div></div>
-<canvas id="dots" aria-hidden="true"></canvas>
-<div id="glow" aria-hidden="true"></div>
-<div id="vig" aria-hidden="true"></div>
-<div id="grain" aria-hidden="true"></div>
+<div id="bg" aria-hidden="true"></div>
+<div id="dots" aria-hidden="true"><i id="dot-light"></i></div>
 
 
 <header id="nav">
@@ -676,7 +708,7 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 
   <div class="ph" data-tilt="g">
     <div class="tilt" data-scroll-plate>
-      <img src="assets/cover.8b763ad82ff9.webp" width="2560" height="1440" fetchpriority="high" decoding="async" srcset="assets/cover-800.4e9dbc177533.webp 800w, assets/cover-1440.f604d7d7d96b.webp 1440w, assets/cover.8b763ad82ff9.webp 2560w" sizes="(max-width: 860px) calc(100vw - 12px), (max-width: 1100px) min(120vh, calc(100vw - 160px)), min(120vh, calc(100vw - 256px), 1740px)" alt="Black and white Phone (2) Pro handsets with both Glyphs lit" data-zoom>
+      <img src="assets/cover.8b763ad82ff9.webp" width="2560" height="1440" fetchpriority="high" decoding="async" srcset="assets/cover-800.4e9dbc177533.webp 800w, assets/cover-1440.f604d7d7d96b.webp 1440w, assets/cover.8b763ad82ff9.webp 2560w" sizes="(max-width: 860px) calc(100vw - 12px), (max-width: 1100px) min(120vh, calc(100vw - 152px)), min(120vh, 1740px, calc(100vw - clamp(152px, 11.6vw, 280px) - clamp(286px, 23vw, 440px) - clamp(32px, 2.8vw, 72px)))" alt="Black and white Phone (2) Pro handsets with both Glyphs lit" data-zoom>
       <i class="sheen"></i>
     </div>
   </div>
@@ -1110,16 +1142,20 @@ const C={bg:[5,7,11],lx:84,ly:108,la:.4,lc:[150,180,220],lr:74,fg:[241,242,244]}
 function target(){const c=scrollY+innerHeight/2;let i=0;while(i<K.length-1&&K[i+1].y<c)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)];const t=(b===a||c<=a.y)?0:ss(clamp((c-a.y)/(b.y-a.y)));const m=(x,y)=>x+(y-x)*t,mv=(x,y)=>x.map((v,j)=>m(v,y[j]));return{bg:mv(a.bg,b.bg),lx:m(a.lx,b.lx),ly:m(a.ly,b.ly),la:m(a.la,b.la),lc:mv(a.lc,b.lc),lr:m(a.lr,b.lr)}}
 
 /* ---- 点阵画布与柔光跟随（保留系统原生光标） ---- */
-const cv=$('#dots'),cx=cv.getContext('2d'),glow=$('#glow');let DPR=1;
+const dotLight = $('#dot-light');
 let mx=innerWidth*.6,my=innerHeight*.6,sx=mx,sy=my,mOn=0,mT=0;
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;mx=e.clientX;my=e.clientY;mT=1},{passive:true});
 document.addEventListener('pointerleave',()=>mT=0);
-let dotsKey = '';
-function size(){dotsKey='';DPR=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px'}
-function drawDots(dk){cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,innerWidth,innerHeight);const S=30,off=0,Rr=Math.max(160,innerHeight/4.5);const f=C.fg;cx.fillStyle=`rgba(${f[0]|0},${f[1]|0},${f[2]|0},${.04+.045*dk})`;cx.beginPath();const lit=[];
-for(let y=S/2-off;y<innerHeight+S;y+=S)for(let x=S/2;x<innerWidth;x+=S){const d=FINE?Math.hypot(x-sx,y-sy):1e9;if(d<Rr&&mOn>.01){lit.push(x,y,d)}else{cx.moveTo(x+.8,y);cx.arc(x,y,.8,0,6.283)}}
-cx.fill();
-for(let k=0;k<lit.length;k+=3){let I=1-lit[k+2]/Rr;I=I*I*(3-2*I)*mOn;const a=.08+I*(.56*dk+.28),r=.8+I*1.2;const c=dk>.5?[lerp(111,238,I),lerp(134,243,I),lerp(168,250,I)]:[lerp(111,35,I),lerp(134,47,I),lerp(168,71,I)];cx.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;cx.beginPath();cx.arc(lit[k],lit[k+1],r,0,6.283);cx.fill()}}
+
+// Keep the dot pitch integral in device pixels, including at fractional zoom.
+// Each texel of the stationary dither also maps to one physical pixel.
+function sizeBackdropTexture() {
+  const ratio = devicePixelRatio || 1;
+  R.style.setProperty('--dot-pitch', Math.round(20 * ratio) / ratio + 'px');
+  R.style.setProperty('--dither-size', 128 / ratio + 'px');
+  matchMedia('(resolution: ' + ratio + 'dppx)').addEventListener('change', sizeBackdropTexture, {once:true});
+}
+sizeBackdropTexture();
 
 /* ---- 导航 / 进度 / 目录 ---- */
 const nav=$('#nav'),rail=$('#rail'),acts=$$('#nav .acts a'),toc=$('#toc'),tocCols=$('.cols',toc),hub=$('#hub');
@@ -1198,15 +1234,12 @@ function loop(now){const dt=clamp(now-prev,0,50)/1000;prev=now;
   const tl = darkInk ? 1 : 0;
   C.fg = darkInk ? [15,21,35] : [241,242,244];
   const dk = 1 - ss(clamp((luminance - .1) / .76));
-  const pullX=FINE?(sx/innerWidth-.5)*4*mOn:0,pullY=FINE?(sy/innerHeight-.5)*3*mOn:0;
   const st=R.style;st.setProperty('--bg',C.bg.map(v=>v|0).join(','));st.setProperty('--fg',C.fg.map(v=>v|0).join(','));st.setProperty('--dk',dk.toFixed(3));st.setProperty('--inv',tl.toFixed(3));
-  st.setProperty('--lx',(C.lx+pullX).toFixed(2)+'%');st.setProperty('--ly',(C.ly+pullY).toFixed(2)+'%');st.setProperty('--la',C.la.toFixed(3));st.setProperty('--lr',C.lr.toFixed(1)+'vmax');st.setProperty('--lc',C.lc.map(v=>v|0).join(','));
+  st.setProperty('--lx',C.lx.toFixed(2)+'%');st.setProperty('--ly',C.ly.toFixed(2)+'%');st.setProperty('--la',C.la.toFixed(3));st.setProperty('--lr',C.lr.toFixed(1)+'vmax');st.setProperty('--lc',C.lc.map(v=>v|0).join(','));
   R.classList.toggle('lt',tl>.5);
-  if(FINE){glow.style.transform=`translate3d(${sx}px,${sy}px,0)`;glow.style.opacity=mOn}
-  const dotState = [dk.toFixed(2), darkInk, Math.round(sx), Math.round(sy), mOn.toFixed(2)].join('/');
-  if (dotState !== dotsKey) {
-    drawDots(dk);
-    dotsKey = dotState;
+  if (FINE && !RM) {
+    dotLight.style.transform = 'translate3d(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px,0)';
+    dotLight.style.opacity = (.38 * mOn).toFixed(3);
   }
   if(scrollY!==lastSY){scenesTick();lastSY=scrollY;
     const y=scrollY;if(y>lastY+6&&y>200)nav.classList.add('hide');else if(y<lastY-6)nav.classList.remove('hide');nav.classList.toggle('glass',y>80);lastY=y;
@@ -1413,8 +1446,8 @@ $$('[data-dist] button').forEach(b=>b.onclick=()=>{$$('[data-dist] button').forE
 
 /* ---- 页脚互动 LED 点阵 NOTHING 画布 ---- */
 const mcv=$('#mega-cv');
-if(mcv){const mg=mcv.getContext('2d');let mdots=[],mmx=-999,mmy=-999,mw=0,mh=0;
-  function buildMega(){const r=mcv.getBoundingClientRect();if(!r.width)return;mw=r.width;mh=r.height;mcv.width=mw*DPR;mcv.height=mh*DPR;
+if(mcv){const mg=mcv.getContext('2d');let mdots=[],mmx=-999,mmy=-999,mw=0,mh=0,megaDpr=1;
+  function buildMega(){const r=mcv.getBoundingClientRect();if(!r.width)return;mw=r.width;mh=r.height;megaDpr=Math.min(devicePixelRatio||1,2);mcv.width=mw*megaDpr;mcv.height=mh*megaDpr;
     const off=document.createElement('canvas');off.width=mw;off.height=mh;const ox=off.getContext('2d');
     ox.fillStyle='#fff';ox.textAlign='center';ox.textBaseline='middle';ox.font=`600 ${Math.floor(mh*.86)}px sans-serif`;ox.fillText('NOTHING',mw/2,mh*.53);
     const d=ox.getImageData(0,0,mw,mh).data,step=Math.max(6,Math.round(mw/135));mdots=[];
@@ -1426,7 +1459,7 @@ if(mcv){const mg=mcv.getContext('2d');let mdots=[],mmx=-999,mmy=-999,mw=0,mh=0;
   paintInView(mcv, () => {
     if (rebuild) { buildMega(); rebuild = false; }
     if (mdots.length) {
-      mg.setTransform(DPR,0,0,DPR,0,0);mg.clearRect(0,0,mw,mh);const rad=Math.max(90,mw*.11);
+      mg.setTransform(megaDpr,0,0,megaDpr,0,0);mg.clearRect(0,0,mw,mh);const rad=Math.max(90,mw*.11);
       for(let i=0;i<mdots.length;i++){const p=mdots[i],dist=Math.hypot(p.x-mmx,p.y-mmy);
         const hit=dist<rad?Math.pow(1-dist/rad,1.6):0;p.v=Math.max(hit,p.v*.93);
         const cr=lerp(C.fg[0],238,p.v)|0,cg=lerp(C.fg[1],243,p.v)|0,cb=lerp(C.fg[2],250,p.v)|0;
@@ -1573,7 +1606,7 @@ paintInView($('#reach-fig'), now => { burst02 = paintSweep(em02, burst02, 1.1, n
 paintInView(fStg, now => { burst07 = paintSweep(em07, burst07, 1.8, now); });
 
 /* ---- 启动 ---- */
-function re(){measure();size();lastSY=-1}
+function re(){measure();lastSY=-1}
 addEventListener('resize',re);addEventListener('load',re);if(document.fonts)document.fonts.ready.then(re);
 re();requestAnimationFrame(loop);
 })();
