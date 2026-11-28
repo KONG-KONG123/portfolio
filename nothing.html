@@ -27,16 +27,6 @@
       background: #05070b;
     }
   </style>
-  <script>
-    function fitChapterMenu(frame) {
-      const columns = frame.contentDocument?.querySelector('#toc .cols');
-      if (!columns) return;
-      // Leave room for the close button when the chapter list needs to scroll.
-      columns.style.maxHeight = 'calc(100% - 7rem)';
-      columns.style.overflowY = 'auto';
-      columns.style.overscrollBehaviorY = 'contain';
-    }
-  </script>
 </head>
 <body data-page="nothing">
   <div class="nothing-layout">
@@ -51,7 +41,7 @@
       </nav>
     </header>
     <main class="nothing-project" aria-label="NOTHING Phone (2) Pro">
-      <iframe src="media/nothing/NOTHING-Phone-2-Pro.html?v=4f5b468b" title="NOTHING Phone (2) Pro" lang="en" onload="fitChapterMenu(this)"></iframe>
+      <iframe src="media/nothing/NOTHING-Phone-2-Pro.html?v=b182f8ff" title="NOTHING Phone (2) Pro" lang="en"></iframe>
     </main>
   </div>
 </body>
