@@ -78,16 +78,28 @@ function boot({mobile = false, reduced = false, effects = false} = {}) {
 test('all work cards render, with posters and no initial video elements', () => {
   const app = boot();
   assert.equal(app.document.querySelectorAll('.work').length, app.evaluate('works.length'));
-  assert.equal(app.evaluate('works.length'), 36);
+  assert.equal(app.evaluate('works.length'), 32);
   assert.equal(app.document.querySelectorAll('video').length, 0);
   const videos = app.evaluate('works.filter(w=>isVideo(w.cover))');
-  assert.equal(videos.length, 15);
+  assert.equal(videos.length, 11);
   for (const work of videos) {
     const image = app.document.querySelector(`.work[data-id="${work.id}"] img`);
     assert.match(image.getAttribute('src'), /^_posters\//);
     assert.ok(Number(image.getAttribute('width')) > 0);
     assert.equal(image.loading || image.getAttribute('loading'), 'lazy');
   }
+  app.dom.window.close();
+});
+
+test('removed Motion projects stay absent while unmarked projects and counts remain correct', () => {
+  const app = boot();
+  for (const id of [22, 25, 26, 27]) {
+    assert.equal(app.evaluate(`works.some(work => work.id === ${id})`), false);
+    assert.equal(app.document.querySelector(`.work[data-id="${id}"]`), null);
+  }
+  const motionIds = [...app.document.querySelectorAll('#motion .work')].map(node => Number(node.dataset.id));
+  assert.deepEqual(motionIds, [21, 23, 24, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
+  assert.equal(app.document.querySelector('#motion .stat b').textContent, '12');
   app.dom.window.close();
 });
 
@@ -333,7 +345,7 @@ test('floating eye integrates with the real page, styles, work/lightbox and cont
   assert.equal(styles.position, 'fixed');
   assert.equal(styles.width, '100px');
   assert.equal(styles.backgroundColor, 'rgba(0, 0, 0, 0)');
-  assert.equal(app.document.querySelectorAll('.work').length, 36);
+  assert.equal(app.document.querySelectorAll('.work').length, 32);
   app.document.querySelector('.work[data-id="1"]').click();
   assert.equal(eye.parentElement.id, 'modal');
   eye.focus();
