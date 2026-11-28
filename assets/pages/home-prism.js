@@ -34,7 +34,7 @@
     {
       id: 'seal3', kind: 'seal', style: 'pewter', core: '03',
       ring: '03 • MOTION DIRECTION • FILM • ',
-      sx: 0.265, sy: 0.795, rBase: 47, rot: 0.14,
+      sx: 0.02, sy: 0.815, rBase: 47, rot: 0.14,
       href: 'motion.html',
       dx: 0, dy: 0, mx: 0, my: 0, scale: 1, spin: 2.8
     },
@@ -73,7 +73,8 @@
   ];
 
   let W = 0, H = 0, DPR = 1, stageX = 0, stageW = 0, portrait = false;
-  let sealScale = 1, tagScale = 1;
+  let sealScale = 1, tagScale = 1, presenceX = 0;
+  const motionSeal = sceneItems.find(item => item.id === 'seal3');
   let mx = 1, my = 0.53, tx = mx, ty = my, radius = 0.175, targetRadius = radius;
   let pointerId = null, hovered = null, dragged = null, resizing = false, moved = false;
   let downX = 0, downY = 0, initialX = 0, initialY = 0, initialRadius = radius;
@@ -81,13 +82,14 @@
   let drawGlass = null, suppressContextUntil = 0;
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
   const portraitPositions = {
-    seal1:[.40,.235], seal2:[.90,.46], seal3:[.255,.865], seal4:[.64,.68],
+    seal1:[.40,.235], seal2:[.90,.46], seal3:[.04,.86], seal4:[.64,.68],
     tag1:[.76,.205], tag2:[.64,.414], tag3:[.21,.485], tag4:[.78,.885]
   };
 
   function itemBasePos(it) {
     const [x, y] = portrait ? portraitPositions[it.id] : [it.sx, it.sy];
-    return {x:stageX + stageW * x + it.dx, y:H * y + it.dy};
+    const inset = it.kind === 'seal' ? it.rBase * sealScale + 8 : 0;
+    return {x:clamp(stageX + stageW * x, inset, W - inset) + it.dx, y:H * y + it.dy};
   }
 
   function paintStaticBg() {
@@ -378,8 +380,8 @@
     const logoW = stageW * (portrait ? 0.88 : 0.77);
     const logoScale = logoW / 962;
     const logoH = 112 * logoScale;
-    const logoX = stageX + stageW * 0.03 + offX * -0.45;
-    const logoY = H * 0.345 - logoH + offY * -0.35;
+    const logoX = stageX * 0.8 - offX * 0.45;
+    const logoY = H * 0.34 - logoH - offY * 0.35;
     tctx.save();
     tctx.translate(logoX, logoY);
     tctx.scale(logoScale, logoScale);
@@ -390,16 +392,16 @@
     tctx.lineWidth = Math.max(1.5, baseSize * 0.015);
     tctx.beginPath();
     tctx.moveTo(logoX + logoW + stageW * 0.025, logoY + logoH * 0.52);
-    tctx.lineTo(stageX + stageW * 0.955 + offX * -0.45, logoY + logoH * 0.52);
+    tctx.lineTo(logoX + stageW * 0.925, logoY + logoH * 0.52);
     tctx.stroke();
 
-    const y2 = H * 0.59 + offY * 0.25;
+    const y2 = H * 0.602 + offY * 0.25;
     const row2Segs = [
       { txt: 'Visual ', font: srfIt, color: '#e4e1d7', kern: baseSize * 0.015 },
       { txt: 'CRAFT', font: sns, color: '#f2f1ec' }
     ];
     const row2W = measureMixed(row2Segs);
-    const row2X = stageX + stageW * 0.97 - row2W + offX * 0.55;
+    const row2X = W - Math.max(12, stageX * 0.62) - row2W + offX * 0.55;
     drawMixed(row2Segs, row2X, y2);
 
     const scX0 = stageX + stageW * 0.03 + offX * 0.25;
@@ -424,7 +426,7 @@
       { txt: '& ', font: srfIt, color: 'rgba(240,239,233,0.62)', kern: baseSize * 0.01 },
       { txt: 'Presence', font: srf, color: '#f2f1ec', kern: -baseSize * 0.015 },
       { txt: '.', font: sns, color: '#f2f1ec' }
-    ], stageX + stageW * 0.045 + offX * -0.35, y3);
+    ], presenceX - offX * 0.35, y3);
 
     for (const it of sceneItems) {
       const pos = itemBasePos(it);
@@ -624,6 +626,8 @@
     sealScale = clamp(stageW / (portrait ? 860 : 1280), portrait ? .42 : .84, 1.32);
     tagScale = clamp(stageW / (portrait ? 780 : 1300), portrait ? .46 : .86, 1.28);
     for (const it of sceneItems) { it.dx = 0; it.dy = 0; }
+    // Anchor the ampersand beside the resting seal so dragging it leaves the type in place.
+    presenceX = itemBasePos(motionSeal).x + motionSeal.rBase * sealScale + 8;
     poster.width = Math.round(W * DPR);
     poster.height = Math.round(H * DPR);
     paintStaticBg();

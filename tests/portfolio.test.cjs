@@ -159,7 +159,7 @@ test('the brand poster has a responsive cover and native navigation with reduced
   assert.match(poster.querySelector('h1').textContent, /KONGKONG.*Visual Craft & Presence/);
   assert.equal(poster.querySelector('[data-opening-art]').getAttribute('fetchpriority'), 'high');
   for (const ref of [poster.querySelector('picture img').getAttribute('src'), poster.querySelector('picture source').srcset]) {
-    assert.ok(fs.existsSync(path.join(root, ref)), ref);
+    assert.ok(fs.existsSync(path.join(root, localAssetPath(ref))), ref);
   }
   assert.deepEqual([...poster.querySelectorAll('nav a')].map(a => a.getAttribute('href')), ['keyboards.html','aigc.html','motion.html']);
   assert.ok(app.document.querySelector(poster.querySelector('.prism-scroll').hash));
