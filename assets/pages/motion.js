@@ -142,7 +142,8 @@ function createPortfolioPage() {
       const btn = event.target.closest('button');
       if (!btn) return;
       if (btn.hasAttribute('data-film')) controls.open(Number(btn.dataset.film));
-      if (btn.hasAttribute('data-frame')) openFrames(board.map(b=>b.src), Number(btn.dataset.frame));
+      if (btn.hasAttribute('data-frame')) openFrames(board.map(b=>b.src), Number(btn.dataset.frame),
+        root.querySelectorAll('[data-frame] img'));
     });
     for (const rail of root.querySelectorAll('[data-rail]')) {
       const buttons = rail.closest('section').querySelectorAll('[data-step]');

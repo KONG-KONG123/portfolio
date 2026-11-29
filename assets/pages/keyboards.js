@@ -77,7 +77,7 @@ function createPortfolioPage() {
     </div>`;
   }
 
-  function mount() {
+  function mount({openFrames}) {
     const page = document.querySelector('.kb-page');
     const grid = page.querySelector('.kb-grid');
     page.querySelector('.kb-filters').addEventListener('click', e => {
@@ -104,8 +104,8 @@ function createPortfolioPage() {
     film.addEventListener('click', e => {
       const button = e.target.closest('[data-detail]');
       if (!button) return;
-      currentGallery = details.map(detail => base + detail.file);
-      openLightboxBySrc(currentGallery[Number(button.dataset.detail)]);
+      openFrames(details.map(detail => base + detail.file), Number(button.dataset.detail),
+        film.querySelectorAll('[data-detail] img'));
     });
     const headerObserver = new IntersectionObserver(([entry]) => {
       document.body.classList.toggle('kb-scrolled', !entry.isIntersecting && entry.boundingClientRect.bottom <= 0);

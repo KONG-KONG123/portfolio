@@ -155,7 +155,8 @@ function createPortfolioPage() {
       const project = e.target.closest('[data-journal-project]');
       const thumb = e.target.closest('[data-journal-frame]');
       if (project) openProject(byKey.get(project.dataset.journalProject).entry);
-      if (thumb) openFrames(byKey.get('collection').entry.images, Number(thumb.dataset.journalFrame));
+      if (thumb) openFrames(byKey.get('collection').entry.images, Number(thumb.dataset.journalFrame),
+        root.querySelectorAll('[data-journal-frame] img'));
     });
 
     const fine = matchMedia('(hover: hover) and (pointer: fine)');

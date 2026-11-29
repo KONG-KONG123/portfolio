@@ -30,6 +30,19 @@ function output(file, content) {
   }
 }
 
+// Embed the same image loader in both existing scripts so a first click over
+// a slow connection and a double-clicked standalone HTML need no extra request.
+const lightboxSource = readFileSync(new URL('src/lightbox-images.js', root), 'utf8').replaceAll('\r\n', '\n').trimEnd();
+const nothingDocument = 'media/nothing/NOTHING-Phone-2-Pro.html';
+for (const file of ['assets/portfolio.js', nothingDocument]) {
+  const existing = readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n');
+  const region = /(^\/\/ BEGIN generated lightbox image handling\n)[\s\S]*?(^\/\/ END generated lightbox image handling$)/m;
+  if (!region.test(existing)) throw new Error('Missing lightbox source markers in ' + file);
+  const updated = existing.replace(region, (_, start, end) => start + lightboxSource + '\n' + end);
+  if (existing !== updated) output(file, updated);
+}
+const nothingVersion = createHash('sha256').update(readFileSync(new URL(nothingDocument, root))).digest('hex').slice(0, 8);
+
 // Keep local file links in the editable entries. The published HTML contains
 // native links (including the iframe src) before the browser parses the page.
 if (!check) mkdirSync(new URL('assets/entries/', root), {recursive:true});
@@ -43,7 +56,8 @@ for (const name of pages) {
   const route = routes.get(file);
   const entry = 'assets/entries/' + (name === 'index' ? 'home' : name);
   const editable = readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n');
-  const source = versionCode(editable);
+  const source = versionCode(editable).replace(/(media\/nothing\/NOTHING-Phone-2-Pro\.html\?v=)[a-f\d]+/g,
+    (_, prefix) => prefix + nothingVersion);
   if (source !== editable) output(file, source);
   const html = source.replace('<html ', '<html data-clean-urls ')
     .replace(/(\s(?:href|src)\s*=\s*)(["'])([^"'?#]+)([?#][^"']*)?\2/gi,

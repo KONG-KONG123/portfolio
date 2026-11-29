@@ -15,6 +15,9 @@ No client-side router or development server is required.
 
 - `assets/portfolio-data.js`: profile, project records and section metadata.
 - `assets/portfolio.js`: shared gallery rendering, dialogs and existing interactions.
+- `src/lightbox-images.js` handles previews, decoded originals and neighbour preloading.
+  `npm run build:pages` embeds it in the gallery script and the standalone NOTHING document
+  and updates the iframe's content version.
 - `assets/pages/home.js` controls the home showreel, gallery views, and chapter transitions.
 - `assets/pages.css`: main navigation and shared responsive layout rules.
 - `assets/site.css`: existing visual system, retained for this structural change.

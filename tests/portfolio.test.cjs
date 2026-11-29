@@ -16,13 +16,14 @@ function localAssetPath(ref) {
 }
 
 // DOM-only tests: no browser, network, video decoding, layout engine or WebGL.
-function boot({mobile = false, reduced = false, effects = false, saveData = false, page = 'keyboards', protocol = 'https:', published = false, rejectScript = () => false} = {}) {
+function boot({mobile = false, reduced = false, effects = false, saveData = false, page = 'keyboards', protocol = 'https:', published = false, rejectScript = () => false, decodeImage} = {}) {
   const filename = page === 'home' ? 'index.html' : `${page}.html`;
   const markup = fs.readFileSync(path.join(root, published ? 'assets/entries/' + page + '.html' : filename), 'utf8');
   const pathname = published ? (page === 'home' ? '' : page) : filename;
   const dom = new JSDOM(markup, {runScripts:'outside-only', pretendToBeVisual:true, url:`${protocol}//portfolio.test/${pathname}`});
   const {window} = dom;
   const {document} = window;
+  if (decodeImage) window.HTMLImageElement.prototype.decode = decodeImage;
   if (saveData) Object.defineProperty(window.navigator, 'connection', {configurable:true, value:{saveData:true}});
   const frames = new Map(), observers = [], mediaQueries = new Map(), idle = [];
   let frameId = 0, time = 0;
@@ -237,6 +238,79 @@ test('nested dialogs trap focus, retain lightbox controls, and restore the opene
   assert.equal(document.querySelector('#app').inert, false);
   assert.equal(document.body.style.getPropertyValue('overflow-y'), '');
   app.dom.window.close();
+});
+
+test('a lightbox never paints a late decode after a turn, close or reopen', async () => {
+  const pending = [];
+  const app = boot({page:'aigc', decodeImage() {
+    return new Promise((resolve, reject) => pending.push({image:this, resolve, reject}));
+  }});
+  const d = app.document, box = d.getElementById('lightbox');
+  const buttons = [...d.querySelectorAll('[data-journal-frame]')];
+  const previews = buttons.map(button => {
+    const img = button.querySelector('img');
+    const selected = new URL(img.srcset.split(',')[1].trim().split(' ')[0], d.baseURI).href;
+    Object.defineProperty(img, 'currentSrc', {value:selected});
+    return selected;
+  });
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const image = () => box.querySelector('.lightbox-image img');
+  buttons[0].focus(); buttons[0].click();
+  assert.equal(image().src, previews[0]);
+  pending[0].resolve(); await flush();
+  const first = image();
+  app.key('ArrowRight');
+  assert.equal(first.isConnected, false);
+  assert.equal(image().src, previews[1]);
+  assert.equal(box.querySelector('.lightbox-count').textContent, '2 / 8');
+  pending[1].resolve(); pending[2].resolve(); pending[3].reject(); await flush();
+  assert.equal(image().src, previews[1]);
+  assert.ok(box.querySelector('[role="status"]').hidden);
+  app.key('ArrowRight');
+  app.key('Escape');
+  assert.equal(d.activeElement, buttons[0]);
+  buttons[3].click();
+  pending[4].resolve(); pending[5].resolve(); await flush();
+  assert.equal(image().src, previews[3]);
+  pending[7].resolve(); pending[6].resolve(); await flush();
+  assert.equal(image(), pending[7].image);
+  app.key('ArrowRight');
+  pending[8].reject(); pending[9].reject(); await flush();
+  assert.equal(image(), null);
+  assert.equal(box.querySelector('[role="status"]').textContent, '图片暂时无法加载');
+  app.dom.window.close();
+});
+
+test('the open lightbox warms only its two neighbours at idle and honours data saver', async () => {
+  for (const saveData of [false, true]) {
+    const requests = [];
+    const app = boot({page:'aigc', saveData, decodeImage() {
+      requests.push(this.getAttribute('src'));
+      return Promise.resolve();
+    }});
+    let idle;
+    app.window.requestIdleCallback = callback => { idle = callback; return 1; };
+    app.window.cancelIdleCallback = () => { idle = null; };
+    const originals = app.evaluate('works.find(work => work.id === 11).images');
+    app.document.querySelector('[data-journal-frame]').click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(requests.length, 2);
+    if (saveData) assert.equal(idle, undefined);
+    else {
+      idle();
+      assert.deepEqual(requests.slice(2), [originals[1], originals.at(-1)]);
+      await new Promise(resolve => setImmediate(resolve));
+      app.key('ArrowRight');
+      assert.equal(app.document.querySelector('#lightbox .lightbox-image img').getAttribute('src'), originals[1]);
+      assert.equal(requests.length, 4);
+      await new Promise(resolve => setImmediate(resolve));
+      const stale = idle;
+      app.key('Escape');
+      stale();
+      assert.equal(requests.length, 4);
+    }
+    app.dom.window.close();
+  }
 });
 
 test('the brand poster has a responsive cover and native navigation with reduced motion', () => {
@@ -640,7 +714,7 @@ test('selected project removals remain in effect and the AIGC collection opens f
 });
 
 test('keyboard editorial page uses real metadata, local art, reversible filters and six detail frames', async () => {
-  const app = boot({page:'keyboards'});
+  const app = boot({page:'keyboards', decodeImage:() => Promise.resolve()});
   const {document} = app;
   const covers = [...document.querySelectorAll('.kb-project img')].map(img => decodeURIComponent(img.getAttribute('src')));
   const hero = document.querySelector('.kb-opening picture');
@@ -667,6 +741,7 @@ test('keyboard editorial page uses real metadata, local art, reversible filters 
     const src = decodeURIComponent(button.querySelector('img').getAttribute('src'));
     assert.ok(fs.existsSync(path.join(root,src)));
     button.focus(); button.click();
+    await new Promise(resolve => setImmediate(resolve));
     const original = document.querySelector('#lightbox img').getAttribute('src');
     assert.equal(src, original);
     assert.equal(button.querySelector('img').getAttribute('loading'), 'lazy');
@@ -695,8 +770,8 @@ test('floating contact buttons use the corrected mail and WeChat symbols', () =>
   app.dom.window.close();
 });
 
-test('keyboard collection preserves original media and merges selected KICK and Air 75 HE images in a curated order', () => {
-  const app = boot();
+test('keyboard collection preserves original media and merges selected KICK and Air 75 HE images in a curated order', async () => {
+  const app = boot({decodeImage:() => Promise.resolve()});
   const work = app.evaluate('works.find(work => work.id === 8)');
   assert.equal(work.title, '键盘零散');
   assert.equal(work.cover, '作品集文件/ec6456226552503.webp');
@@ -722,6 +797,7 @@ test('keyboard collection preserves original media and merges selected KICK and 
   assert.deepEqual([...app.document.querySelectorAll('#modal .gallery img, #modal .gallery video')].map(el => el.getAttribute('src')), Array.from(work.images.slice(1)));
   assert.equal(app.document.querySelector('#modal .gallery video').preload, 'none');
   app.document.querySelector('#modal .gallery [data-lightbox-src]').click();
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(decodeURIComponent(app.document.querySelector('#lightbox img').getAttribute('src')), '作品集文件/场景23-1.webp');
   app.dom.window.close();
 });

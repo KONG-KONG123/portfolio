@@ -117,19 +117,21 @@ module.exports = (boot, root) => {
     app.dom.window.close();
   });
 
-  test('every contact-sheet frame opens at its own position and returns focus after keyboard navigation', () => {
-    const app = boot({page:'aigc'}), d = app.document;
+  test('every contact-sheet frame opens at its own position and returns focus after keyboard navigation', async () => {
+    const app = boot({page:'aigc', decodeImage:() => Promise.resolve()}), d = app.document;
     const frames = [...d.querySelectorAll('[data-journal-frame]')];
     const source = Array.from(app.evaluate('works.find(w=>w.id===11).images'));
     assert.equal(frames.length,8);
-    frames.forEach((button,i)=>{
+    for (const [i, button] of frames.entries()) {
       button.focus(); button.click();
+      await new Promise(resolve => setImmediate(resolve));
       assert.equal(d.querySelector('#lightbox.open img').getAttribute('src'),source[i]);
       assert.equal(d.querySelector('.lightbox-count').textContent,(i+1)+' / 8');
       app.key('ArrowRight');
+      await new Promise(resolve => setImmediate(resolve));
       assert.equal(d.querySelector('#lightbox img').getAttribute('src'),source[(i+1)%8]);
       app.key('Escape'); assert.equal(d.activeElement,button);
-    });
+    }
     app.dom.window.close();
   });
 

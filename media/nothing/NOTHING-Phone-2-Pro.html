@@ -152,7 +152,9 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 
 #lb{position:fixed;inset:0;z-index:150;background:rgba(5,7,11,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .5s var(--ease),visibility .5s;color:#F1F2F4}
 #lb.open{opacity:1;visibility:visible}
-#lb img{position:fixed;left:0;top:0;width:auto;height:auto;object-fit:contain;transform-origin:0 0;transition:transform .6s var(--ease);border-radius:2px;cursor:zoom-out}
+#lb .lb-image{position:fixed;left:0;top:0;transform-origin:0 0;transition:transform .6s var(--ease);cursor:zoom-out}
+#lb .lb-image img{display:block;width:100%;height:100%;object-fit:contain;border-radius:2px}
+#lb .lb-status{position:absolute;top:50%;width:100%;text-align:center;pointer-events:none}
 #lb .bar{position:fixed;left:40px;right:40px;bottom:30px;display:flex;justify-content:space-between;align-items:center}
 #lb .nav{display:flex;gap:28px}
 #lb .x{position:fixed;right:40px;top:28px}
@@ -578,8 +580,8 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 #mega-cv{width:100%;max-width:1120px;height:clamp(84px,13vw,180px);display:block;cursor:crosshair}
 
 /* 大图缩放手势 */
-#lb.zoomed img{cursor:grab}
-#lb.zoomed.panning img{cursor:grabbing;transition:none}
+#lb.zoomed .lb-image{cursor:grab}
+#lb.zoomed.panning .lb-image{cursor:grabbing;transition:none}
 
 /* ========== 响应式 ========== */
 @media (max-width:1100px){:root{--gut:64px}}
@@ -671,7 +673,7 @@ figure[data-r].in>img{clip-path:inset(0 0 0 0);transform:scale(1)}
 <div id="rail" aria-label="Chapter progress"><div class="fill"></div><div class="pt"></div></div>
 <button id="hub" aria-label="Open chapter menu"><i></i><i></i></button>
 <div id="toc" aria-hidden="true"><button class="x">CLOSE ✕</button><div class="cols"></div></div>
-<div id="lb" aria-hidden="true"><img alt=""><button class="x tag">CLOSE ✕</button><div class="bar"><span class="cap lb-cap"></span><div class="nav"><button class="tag lb-p">← PREV</button><span class="tag lb-n">01 / 01</span><button class="tag lb-x">NEXT →</button></div></div></div>
+<div id="lb" aria-hidden="true"><div class="lb-image"></div><span class="tag lb-status" role="status" hidden></span><button class="x tag">CLOSE ✕</button><div class="bar"><span class="cap lb-cap"></span><div class="nav"><button class="tag lb-p">← PREV</button><span class="tag lb-n">01 / 01</span><button class="tag lb-x">NEXT →</button></div></div></div>
 
 <main>
 
@@ -1388,14 +1390,185 @@ if(mag&&rfig&&rimg){const g=mag.getContext('2d');
 const topA=$('[data-top]');if(topA)topA.onclick=e=>{e.preventDefault();go(secs[0])};
 
 /* ---- 看大图 ---- */
-const lb=$('#lb'),lbi=$('img',lb),lbc=$('.lb-cap',lb),lbn=$('.lb-n',lb);let grp=[],gi=0,src=null;
-function fit(el){const iw=el.naturalWidth||Number(el.getAttribute('width')),ih=el.naturalHeight||Number(el.getAttribute('height')),s=Math.min(innerWidth*.86/iw,innerHeight*.8/ih);return{w:iw*s,h:ih*s,x:(innerWidth-iw*s)/2,y:(innerHeight-ih*s)/2-10}}
-function show(img,anim){if(typeof resetLbZoom==='function')resetLbZoom();src=img;lbi.src=img.src;const f=fit(img);lbi.style.width=f.w+'px';lbi.style.height=f.h+'px';lbc.textContent=img.alt||'';lbn.textContent=`${String(gi+1).padStart(2,'0')} / ${String(grp.length).padStart(2,'0')}`;
-  if(anim){const r=img.getBoundingClientRect();lbi.style.transition='none';lbi.style.transform=`translate(${r.left}px,${r.top}px) scale(${r.width/f.w},${r.height/f.h})`;lbi.offsetWidth;lbi.style.transition=''}lbi.style.transform=`translate(${f.x}px,${f.y}px)`}
-function openLb(img){const sec=img.closest('[data-k]');grp=$$('img[data-zoom]',sec);gi=Math.max(0,grp.indexOf(img));lb.classList.add('open');lb.setAttribute('aria-hidden','false');show(img,true)}
-function closeLb(){if(src){const r=src.getBoundingClientRect(),f=fit(src);lbi.style.transform=`translate(${r.left}px,${r.top}px) scale(${r.width/f.w},${r.height/f.h})`}lb.classList.remove('open');lb.setAttribute('aria-hidden','true')}
+// BEGIN generated lightbox image handling
+// Included in the gallery script and in the standalone NOTHING document.
+function createLightboxImages(stage, status, loadingText, errorText) {
+  const requests = new Map();
+  let selection = 0;
+  let cancelIdle = () => {};
+
+  function previewFor(frame) {
+    const img = frame.thumb;
+    return img?.currentSrc || img?.getAttribute('srcset')?.trim().split(/\s+/)[0] ||
+      img?.getAttribute('src') || frame.src;
+  }
+
+  function request(src, priority) {
+    const key = new URL(src, document.baseURI).href;
+    let item = requests.get(key);
+    if (item) {
+      if (priority === 'high' || item.image.fetchPriority === 'low') item.image.fetchPriority = priority;
+      return item;
+    }
+    const image = new Image();
+    image.decoding = 'async';
+    image.fetchPriority = priority;
+    item = {image, decoded:false, failed:false};
+    let ready;
+    if (image.decode) {
+      image.src = src;
+      ready = image.decode();
+    } else {
+      ready = new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+        image.src = src;
+      });
+    }
+    item.ready = ready.then(() => { item.decoded = true; }, () => { item.failed = true; });
+    requests.set(key, item);
+    return item;
+  }
+
+  function discard(key, item) {
+    requests.delete(key);
+    if (!item.image.complete) item.image.removeAttribute('src');
+  }
+
+  function clear(keepDisplayed = false) {
+    selection++;
+    cancelIdle();
+    for (const [key, item] of requests) discard(key, item);
+    if (!keepDisplayed) stage.replaceChildren();
+    status.hidden = true;
+  }
+
+  function show(frames, index, alt) {
+    const turn = ++selection;
+    cancelIdle();
+    const frame = frames[index];
+    const preview = previewFor(frame);
+    const fullURL = new URL(frame.src, document.baseURI).href;
+    const previewURL = new URL(preview, document.baseURI).href;
+    const adjacent = [...new Set([(index + 1) % frames.length, (index + frames.length - 1) % frames.length])]
+      .filter(i => i !== index).map(i => frames[i]);
+    const nearby = new Set(adjacent.flatMap(next => [next.src, previewFor(next)])
+      .map(src => new URL(src, document.baseURI).href));
+    for (const [key, item] of requests) {
+      if (item.failed || (key !== previewURL && key !== fullURL && !(item.decoded && nearby.has(key)))) {
+        discard(key, item);
+      }
+    }
+
+    const original = requests.get(fullURL);
+    const first = original?.decoded ? original : request(preview, 'high');
+    const full = first === original || previewURL === fullURL ? first : request(frame.src, 'auto');
+    function display(item) {
+      item.image.alt = alt;
+      item.image.style.visibility = '';
+      if (stage.firstElementChild !== item.image) stage.replaceChildren(item.image);
+      status.hidden = true;
+    }
+    if (first.decoded || (first.image.complete && first.image.naturalWidth)) {
+      display(first);
+    } else {
+      first.image.alt = alt;
+      first.image.style.visibility = 'hidden';
+      stage.replaceChildren(first.image);
+      status.textContent = loadingText;
+      status.hidden = false;
+    }
+    function update() {
+      if (turn !== selection) return;
+      if (full.decoded) display(full);
+      else if (first.decoded) display(first);
+      else if (first.failed && full.failed) {
+        stage.replaceChildren();
+        status.textContent = errorText;
+        status.hidden = false;
+      }
+    }
+    if (first !== full) first.ready.then(update);
+    full.ready.then(() => {
+      update();
+      if (turn !== selection || full.failed || !adjacent.length) return;
+      const connection = navigator.connection;
+      if (connection?.saveData || /2g/.test(connection?.effectiveType || '')) return;
+      const warm = () => {
+        if (turn !== selection || document.hidden) return;
+        for (const next of adjacent) {
+          const src = connection?.effectiveType === '3g' ? previewFor(next) : next.src;
+          request(src, 'low');
+        }
+      };
+      if (window.requestIdleCallback && window.cancelIdleCallback) {
+        const id = window.requestIdleCallback(warm);
+        cancelIdle = () => window.cancelIdleCallback(id);
+      } else {
+        const id = setTimeout(warm, 120);
+        cancelIdle = () => clearTimeout(id);
+      }
+    });
+  }
+  return {show, clear};
+}
+// END generated lightbox image handling
+const lb=$('#lb'),lbi=$('.lb-image',lb),lbc=$('.lb-cap',lb),lbn=$('.lb-n',lb);
+const lbImages=createLightboxImages(lbi,$('.lb-status',lb),'Loading image…','Image unavailable');
+let lbFrames = [], lbIndex = 0, src = null, lbCloseTimer = 0;
+function fit(img) {
+  const width = img.naturalWidth || Number(img.getAttribute('width'));
+  const height = img.naturalHeight || Number(img.getAttribute('height'));
+  const scale = Math.min(innerWidth * .86 / width, innerHeight * .8 / height);
+  const w = width * scale, h = height * scale;
+  return {w, h, x:(innerWidth - w) / 2, y:(innerHeight - h) / 2 - 10};
+}
+function thumbnailTransform(img, fitted) {
+  const rect = img.getBoundingClientRect();
+  return `translate(${rect.left}px,${rect.top}px) scale(${rect.width / fitted.w},${rect.height / fitted.h})`;
+}
+function showLbFrame(animate) {
+  resetLbZoom();
+  src = lbFrames[lbIndex].thumb;
+  lbImages.show(lbFrames, lbIndex, src.alt);
+  const f = fit(src);
+  lbi.style.width = f.w + 'px';
+  lbi.style.height = f.h + 'px';
+  lbc.textContent = src.alt;
+  lbn.textContent = `${String(lbIndex + 1).padStart(2, '0')} / ${String(lbFrames.length).padStart(2, '0')}`;
+  if (animate && !RM) {
+    lbi.style.transition = 'none';
+    lbi.style.transform = thumbnailTransform(src, f);
+    lbi.offsetWidth;
+    lbi.style.transition = '';
+  }
+  lbi.style.transform = `translate(${f.x}px,${f.y}px)`;
+}
+function openLb(img) {
+  clearTimeout(lbCloseTimer);
+  lbFrames = $$('img[data-zoom]', img.closest('[data-k]')).map(thumb => ({src:thumb.getAttribute('src'), thumb}));
+  lbIndex = lbFrames.findIndex(frame => frame.thumb === img);
+  showLbFrame(true);
+  lb.classList.add('open');
+  lb.setAttribute('aria-hidden', 'false');
+}
+function closeLb() {
+  if (!src) return;
+  lbi.style.transform = thumbnailTransform(src, fit(src));
+  lbImages.clear(!RM);
+  lb.classList.remove('open');
+  lb.setAttribute('aria-hidden', 'true');
+  src = null;
+  lbFrames = [];
+  if (!RM) lbCloseTimer = setTimeout(() => lbi.replaceChildren(), 600);
+}
 document.addEventListener('click',e=>{const img=e.target.closest('img[data-zoom]');if(!img||lb.contains(img))return;const car=img.closest('[data-car]');if(car){const c=cars.find(c=>c.el===car);if(c&&(c.justDragged||c.moved))return}if(img.closest('[data-cmp]'))return;openLb(img)});
-$('.x',lb).onclick=closeLb;lb.addEventListener('click',e=>{if(e.target===lb)closeLb()});$('.lb-p',lb).onclick=()=>{gi=(gi-1+grp.length)%grp.length;show(grp[gi])};$('.lb-x',lb).onclick=()=>{gi=(gi+1)%grp.length;show(grp[gi])};
+function moveLb(step) {
+  if (!lbFrames.length) return;
+  lbIndex = (lbIndex + step + lbFrames.length) % lbFrames.length;
+  showLbFrame(false);
+}
+$('.x',lb).onclick=closeLb;lb.addEventListener('click',e=>{if(e.target===lb)closeLb()});$('.lb-p',lb).onclick=()=>moveLb(-1);$('.lb-x',lb).onclick=()=>moveLb(1);
 addEventListener('keydown',e=>{if(lb.classList.contains('open')){if(e.key==='Escape')closeLb();if(e.key==='ArrowLeft')$('.lb-p',lb).click();if(e.key==='ArrowRight')$('.lb-x',lb).click()}else if(e.key==='Escape')closeToc()});
 
 
