@@ -334,6 +334,7 @@ test('the static homepage ships its showreel, local artwork and collection links
 test('retired media rules do not shadow current files or the not-found response', () => {
   const rules = fs.readFileSync(path.join(root, '_redirects'), 'utf8').split(/\r?\n/)
     .filter(line => line.includes(' /_retired-media '));
+  assert.ok(rules.every(line => line.endsWith(' /_retired-media 302')));
   const sources = new Set(rules.map(line => line.split(' ')[0]));
   assert.equal(sources.size, rules.length);
   assert.ok(sources.has('/' + encodeURI('作品集文件/ai视频/除草机动画.mp4')));
