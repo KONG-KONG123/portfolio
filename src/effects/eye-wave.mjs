@@ -1,6 +1,17 @@
 import {eyeWavePreset} from './eye-wave-preset.mjs';
 
-const period = 1320;
+const travelMs = 920, holdMs = 1080, fadeMs = 220;
+const period = travelMs + holdMs + fadeMs;
+const degrees = 180 / Math.PI;
+
+// Follow the rounded square, with the long axis of each reflection tangent to its edge.
+function moveReflection(gradient, angle, length, depth) {
+  const x = Math.cos(angle), y = Math.sin(angle);
+  const radius = 40 / Math.sqrt(Math.hypot(x * x, y * y));
+  const tangent = 90 + Math.atan2(y ** 3, x ** 3) * degrees;
+  gradient.setAttribute('gradientTransform',
+    `translate(${50 + radius * x} ${50 + radius * y}) rotate(${tangent}) scale(${length} ${depth})`);
+}
 
 export function createEyeWave(element) {
   const clip = element.querySelector('svg g[clip-path]');
@@ -11,31 +22,63 @@ export function createEyeWave(element) {
   const contour = element.querySelector('.eye-body').getAttribute('d');
   const fold = 'M33 17C47 20 57 14 68 16C78 17 84 23 83 34C81 46 89 58 85 68C82 79 75 84 66 83C53 81 43 88 31 85C20 82 16 75 17 65C20 52 14 43 15 33C16 23 23 16 33 17Z';
   layer.innerHTML = `<defs>
-    <linearGradient id="eye-crest" x1="8%" y1="80%" x2="92%" y2="18%">
-      <stop stop-color="${behind}"/><stop offset=".27" stop-color="${colors[5]}"/>
-      <stop offset=".49" stop-color="${colors[2]}"/><stop offset=".72" stop-color="${ahead}"/>
+    <linearGradient id="eye-crest" gradientUnits="userSpaceOnUse" x1="7" y1="50" x2="93" y2="50">
+      <stop stop-color="${behind}"/><stop offset=".28" stop-color="#536eb8"/>
+      <stop offset=".50" stop-color="#8050a6"/><stop offset=".74" stop-color="${colors[3]}"/>
       <stop offset="1" stop-color="${colors[4]}"/>
     </linearGradient>
+    <radialGradient id="eye-wave-cool" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1">
+      <stop stop-color="#e6ffff"/><stop offset=".24" stop-color="${colors[6]}" stop-opacity=".94"/>
+      <stop offset=".62" stop-color="${colors[1]}" stop-opacity=".74"/>
+      <stop offset="1" stop-color="${colors[5]}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="eye-wave-warm" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1">
+      <stop stop-color="#fff0d4"/><stop offset=".27" stop-color="#ffceaa" stop-opacity=".96"/>
+      <stop offset=".66" stop-color="${ahead}" stop-opacity=".74"/>
+      <stop offset="1" stop-color="${colors[3]}" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="eye-wave-colour" patternUnits="userSpaceOnUse" width="100" height="100">
+      <rect width="100" height="100" fill="url(#eye-crest)"/>
+      <rect width="100" height="100" fill="url(#eye-wave-cool)"/>
+      <rect width="100" height="100" fill="url(#eye-wave-warm)"/>
+    </pattern>
     <filter id="eye-wave-soft" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="3.4"/>
+      <feGaussianBlur stdDeviation="5.8"/>
     </filter>
+    <mask id="eye-wave-falloff" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" mask-type="luminance">
+      <rect width="100" height="100" fill="white"/>
+      <path class="eye-wave-core" d="${fold}" fill="black" filter="url(#eye-wave-soft)"/>
+    </mask>
   </defs>
   <g class="eye-wave-front" opacity="0">
-    <path d="${contour} ${fold}" fill="url(#eye-crest)" fill-rule="evenodd" filter="url(#eye-wave-soft)"/>
+    <path d="${contour}" fill="url(#eye-wave-colour)" mask="url(#eye-wave-falloff)"/>
   </g>`;
   clip.prepend(layer); // The existing face clips the wave and the pupils paint over it.
   const front = layer.querySelector('.eye-wave-front');
+  const core = layer.querySelector('.eye-wave-core');
+  const base = layer.querySelector('#eye-crest');
+  const cool = layer.querySelector('#eye-wave-cool'), warm = layer.querySelector('#eye-wave-warm');
+  let atEdge = false;
 
   function draw(elapsed, eyeX, eyeY) {
-    const phase = (elapsed % period) / period;
-    const position = phase * (stops.length - 1);
-    const index = Math.min(stops.length - 2, Math.floor(position));
-    const progress = stops[index] + (stops[index + 1] - stops[index]) * (position - index);
-    const centerX = eyeX + (50 - eyeX) * progress, centerY = eyeY + (50 - eyeY) * progress;
-    const width = .22 + .78 * progress, height = .12 + .88 * progress;
-    front.setAttribute('transform', `translate(${centerX} ${centerY}) scale(${width} ${height}) translate(-50 -50)`);
-    const opacity = Math.min(1, phase / .075, (1 - phase) / .16);
-    front.setAttribute('opacity', opacity);
+    const cycle = elapsed % period, seconds = elapsed / 1000;
+    if (cycle < travelMs || !atEdge) {
+      atEdge = cycle >= travelMs;
+      const position = Math.min(1, cycle / travelMs) * (stops.length - 1);
+      const index = Math.min(stops.length - 2, Math.floor(position));
+      const progress = stops[index] + (stops[index + 1] - stops[index]) * (position - index);
+      const centerX = 50 + (eyeX - 50) * (1 - progress), centerY = 50 + (eyeY - 50) * (1 - progress);
+      const width = .22 + .78 * progress, height = .12 + .88 * progress;
+      front.setAttribute('transform', `translate(${centerX} ${centerY}) scale(${width} ${height}) translate(-50 -50)`);
+      const bend = 2.3 * Math.sin(progress * Math.PI);
+      core.setAttribute('transform', `translate(${bend * Math.cos(seconds)} ${bend * Math.sin(seconds)})`);
+    }
+    // Light keeps travelling during the hold and across successive wavefronts.
+    base.setAttribute('gradientTransform', `rotate(${-38 - 42 * seconds + 12 * Math.sin(seconds * .83)} 50 50)`);
+    moveReflection(cool, 2.4 + seconds * .89 + .20 * Math.sin(seconds * .77), 36, 18);
+    moveReflection(warm, -.95 + seconds * 1.17 + .16 * Math.sin(seconds * 1.31), 28, 15);
+    const fade = Math.min(1, cycle / 110, (period - cycle) / fadeMs);
+    front.setAttribute('opacity', fade * fade * (3 - 2 * fade));
   }
 
   return {

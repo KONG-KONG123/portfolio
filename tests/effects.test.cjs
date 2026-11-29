@@ -131,7 +131,7 @@ test('a stationary hover keeps sending waves from the eyes to the four clipped e
   f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
   assert.match(front.getAttribute('transform'), /^translate\(50 50\)/);
   let previous = scaleX(), crossings = 0;
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 100; i++) {
     f.tick(100);
     const width = scaleX();
     if (previous > .98 && width < .27) crossings++;
@@ -156,6 +156,38 @@ test('a stationary hover keeps sending waves from the eyes to the four clipped e
   stop(); f.dom.window.close();
 });
 
+test('the crisp front holds at all four edges while its feathered colour keeps flowing', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
+  const wave = f.eye.querySelector('.eye-wave'), front = wave.querySelector('.eye-wave-front');
+  const face = front.querySelector('path'), {x, y} = f.pos();
+  assert.equal(face.getAttribute('d'), f.eye.querySelector('.eye-body').getAttribute('d'));
+  assert.equal(face.hasAttribute('filter'), false);
+  assert.equal(face.getAttribute('mask'), 'url(#eye-wave-falloff)');
+  assert.ok(wave.querySelector('mask path[filter="url(#eye-wave-soft)"]'));
+  const lighting = () => [...wave.querySelectorAll('linearGradient, radialGradient')].map(g => g.getAttribute('gradientTransform'));
+  const size = () => /scale\([^)]+\)/.exec(front.getAttribute('transform'))[0];
+  f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
+  f.tick(350);
+  const travelling = size(), firstLight = lighting();
+  f.tick(650);
+  const pinned = front.getAttribute('transform'), arrivedLight = lighting();
+  assert.notEqual(travelling, size());
+  assert.match(pinned, /translate\(50 50\) scale\(1 1\)/);
+  f.tick(820);
+  assert.equal(front.getAttribute('transform'), pinned);
+  assert.equal(front.getAttribute('opacity'), '1');
+  assert.ok(lighting().every((value, i) => value !== arrivedLight[i]), 'colour and both reflections move during the hold');
+  f.tick(750); // Same travel phase as the first crossing, with a continuous light clock.
+  assert.equal(size(), travelling);
+  assert.notDeepEqual(lighting(), firstLight);
+  f.pointer(f.eye, 'pointerleave', x - 10, y);
+  const stopped = lighting();
+  f.tick(350);
+  assert.deepEqual(lighting(), stopped);
+  stop(); f.dom.window.close();
+});
+
 test('touch plays one wave and reduced motion keeps the responsive greeting still', async () => {
   const {startEyeTracker} = await source('eye-tracker');
   const f = fixture(), stop = startEyeTracker(f.eye, f.win);
@@ -166,7 +198,9 @@ test('touch plays one wave and reduced motion keeps the responsive greeting stil
   touch('pointerdown'); touch('pointerup');
   f.tick(300);
   assert.equal(wave.classList.contains('is-active'), true);
-  f.tick(1450);
+  f.tick(1200);
+  assert.equal(wave.classList.contains('is-active'), true);
+  f.tick(850);
   assert.equal(wave.classList.contains('is-active'), false);
   f.motion.matches = true; f.motion.dispatchEvent(new f.win.Event('change'));
   f.pointer(f.eye, 'pointerenter', x + 40, y + 40);
