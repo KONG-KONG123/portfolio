@@ -1,4 +1,4 @@
-window.PortfolioPage = (() => {
+function createPortfolioPage() {
   const base = 'media/motion/screening/';
   const groups = [
     {zh:'产品动画', en:'Product Animation', ids:[21,30,34]},
@@ -170,4 +170,4 @@ window.PortfolioPage = (() => {
     io.observe(root.querySelector('.sr-opening')); io.observe(root.querySelector('.sr-note'));
   }
   return {key:'motion',render,footer,mount};
-})();
+}

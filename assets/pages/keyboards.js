@@ -1,4 +1,4 @@
-(() => {
+function createPortfolioPage() {
   const order = [1, 3, 2, 4, 8, 9];
   const captions = {
     1: '办公桌面、电竞场景与结构拆解',
@@ -48,6 +48,7 @@
   }
 
   function render() {
+    const aigcHero = works.find(w => w.title === 'AIGC 鼠标概念') || works.find(w => w.category === 'AIGC') || works[8];
     const projects = order.map(id => works.find(w => w.id === id));
     const years = [...new Set(projects.map(w => w.year))].sort();
     const statement = ['用光影与材质，', '让每一把键盘都有被凝视的理由。'];
@@ -119,5 +120,5 @@
     credit.innerHTML = '<span>© 2026 空空Studio</span><span>Product Visualization</span>';
     document.querySelector('#contact').append(credit);
   }
-  window.PortfolioPage = {key:'keyboards', render, mount};
-})();
+  return {key:'keyboards', render, mount};
+}

@@ -89,7 +89,11 @@ function boot({mobile = false, reduced = false, effects = false, saveData = fals
       }
     }
   };
-  for (const script of document.querySelectorAll('script[src]')) execute(script);
+  for (const script of document.querySelectorAll('script[src]')) {
+    if (rejectScript(new URL(script.src))) {
+      vm.runInContext('(function(){' + script.getAttribute('onerror') + '})', context).call(script);
+    } else execute(script);
+  }
   const evaluate = code => vm.runInContext(code, context);
   document.dispatchEvent(new window.Event('DOMContentLoaded'));
   const tick = () => {
@@ -127,6 +131,45 @@ test('a gallery retries a missing dependency and can resume in order after a per
   assert.equal(app.document.querySelectorAll('script[src*="media-info.js"]').length, 1);
   assert.equal(app.document.querySelectorAll('script[src*="portfolio.js"]').length, 1);
   app.dom.window.close();
+});
+
+test('deferred gallery scripts can recover independently without rerunning successful files', () => {
+  const attempted = new Map();
+  const app = boot({page:'aigc', rejectScript(url) {
+    const file = url.pathname.split('/').pop();
+    const attempts = attempted.get(file) || [];
+    attempted.set(file, attempts);
+    const retry = url.searchParams.get('retry');
+    attempts.push(retry);
+    return (file === 'aigc.js' && !retry) || (file === 'portfolio-data.js' && retry !== '2');
+  }});
+  const scripts = [...app.document.querySelectorAll('script[data-gallery-script]')];
+  assert.ok(scripts.length && scripts.every(script => script.defer && !script.hasAttribute('fetchpriority')));
+  assert.equal(app.document.querySelector('[data-journal-project]'), null);
+  const notice = app.document.getElementById('galleryRetry');
+  assert.equal(notice.hidden, false);
+  notice.querySelector('button').click();
+  assert.equal(app.document.querySelectorAll('[data-journal-project]').length, 7);
+  assert.deepEqual(attempted.get('portfolio-data.js'), [null, '1', '2']);
+  assert.deepEqual(attempted.get('aigc.js'), [null, '1']);
+  assert.deepEqual(attempted.get('portfolio.js'), [null]);
+  assert.ok(notice.hidden);
+  app.dom.window.close();
+});
+
+test('preloaded poster fonts share the exact content-versioned URLs used by the CSS', () => {
+  const markup = JSDOM.fragment(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
+  const cssURL = new URL(markup.querySelector('link[href*="home.css"]').getAttribute('href'), 'https://portfolio.test/');
+  const css = fs.readFileSync(path.join(root, localAssetPath(cssURL.href)), 'utf8');
+  const faces = [...css.matchAll(/url\("([^"]+\.woff2)"\)/g)].map(match => new URL(match[1], cssURL).pathname);
+  const preloads = [...markup.querySelectorAll('link[rel="preload"][as="font"][crossorigin]')]
+    .map(link => new URL(link.getAttribute('href'), cssURL.origin).pathname);
+  assert.equal(faces.length, 2);
+  assert.deepEqual(preloads.sort(), faces.sort());
+  for (const face of faces) {
+    const hash = createHash('sha256').update(fs.readFileSync(path.join(root, localAssetPath(face)))).digest('hex');
+    assert.ok(face.endsWith('.' + hash.slice(0, 12) + '.woff2'));
+  }
 });
 
 test('all project entries render on their own pages, with posters and no initial video elements', () => {

@@ -172,38 +172,41 @@
     watchFrameCover();
   }
 
-  // The HTML preloads these classic scripts in parallel. Execute each only
-  // after its prerequisites succeed, including in double-clicked file previews.
-  const resources = [...document.querySelectorAll('link[data-gallery-script]')];
-  if (!resources.length) return;
+  // Native deferred scripts have all settled before this final script executes.
+  // The files register data and functions independently, so only failures need a retry.
   const notice = document.getElementById('galleryRetry');
+  if (!notice) return;
   const retryButton = notice.querySelector('button');
-  let index = 0;
 
-  function loadScript(attempt = 0) {
-    const {href} = resources[index];
-    const script = document.createElement('script');
-    script.src = attempt ? retryURL(href, attempt) : href;
-    script.onload = () => {
-      if (++index < resources.length) loadScript();
-      else {
-        document.dispatchEvent(new Event('portfolio:ready'));
-        if (location.hash && !window.scrollY) {
-          document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'});
-        }
-      }
-    };
-    script.onerror = () => {
-      script.remove();
-      if (!attempt) { loadScript(1); return; }
-      notice.hidden = false;
-      retryButton.onclick = () => {
-        retryButton.onclick = null;
-        notice.hidden = true;
-        loadScript(attempt + 1);
-      };
-    };
-    document.head.append(script);
+  function startGallery() {
+    mountPortfolioGallery();
+    document.dispatchEvent(new Event('portfolio:ready'));
+    if (location.hash && !window.scrollY) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'});
+    }
   }
-  loadScript();
+
+  function recoverGallery(attempt) {
+    const failed = [...document.querySelectorAll('script[data-gallery-script][data-failed]')];
+    if (!failed.length) { startGallery(); return; }
+    notice.hidden = true;
+    retryButton.onclick = null;
+    let pending = failed.length;
+    function settled() {
+      if (--pending) return;
+      if (failed.some(script => script.hasAttribute('data-failed'))) {
+        notice.hidden = false;
+        retryButton.onclick = () => recoverGallery(attempt + 1);
+      } else startGallery();
+    }
+    for (const original of failed) {
+      const retry = document.createElement('script');
+      retry.src = retryURL(original.src, attempt);
+      retry.onload = () => { original.removeAttribute('data-failed'); settled(); };
+      retry.onerror = settled;
+      document.head.append(retry);
+    }
+  }
+
+  recoverGallery(1);
 }());

@@ -22,7 +22,7 @@ No client-side router or development server is required.
 
 The home page uses silent clips for gallery previews. The widescreen view loads the selected
 full film when it enters the viewport. Navigation and project links work directly from the HTML.
-Keyboards, AIGC and Motion supply `window.PortfolioPage.render()`. Change the page's own render
+Keyboards, AIGC and Motion supply a `createPortfolioPage()` factory with a `render()` method. Change the page's own render
 function and CSS for a separate redesign, while retaining the shared dialog and
 contact elements. NOTHING displays the supplied self-contained HTML in a frame
 below the portfolio navigation. Its images, fonts, and interactions are embedded.
@@ -41,9 +41,9 @@ The script uses that selection when present. It runs `npm test` on the exact
 release snapshot and checks the Pages file-size limit before committing and
 pushing. Use `.\update-site.ps1 -CheckOnly` to run the same checks locally.
 
-Keyboards, AIGC and Motion declare their scripts in execution order with
-`link[data-gallery-script]`. The browser preloads them together. `assets/runtime.js`
-executes them in order and retries an interrupted request while the static opening stays visible.
+Keyboards, AIGC and Motion declare their data and renderers with native deferred scripts.
+The browser downloads them in parallel. The final `assets/runtime.js` mounts the gallery
+after they execute and retries only failed requests while the static opening stays visible.
 
 ## AIGC Journal
 

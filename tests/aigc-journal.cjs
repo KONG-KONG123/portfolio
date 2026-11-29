@@ -35,7 +35,7 @@ module.exports = (boot, root) => {
       d.querySelector('#openEmail').click(); assert.ok(d.querySelector('.email-address')); app.key('Escape');
       app.dom.window.close();
     }
-    const font = fs.readFileSync(path.join(root,'assets/fonts/playfair-display/playfair-display-latin-400-normal.woff2'));
+    const font = fs.readFileSync(path.join(root,'assets/fonts/playfair-display/playfair-display-latin-400-normal.1fe9ad5d8b2e.woff2'));
     assert.equal(font.subarray(0,4).toString(),'wOF2');
     assert.ok(require('rrweb-cssom').parse(fs.readFileSync(path.join(root,'assets/pages/aigc.css'),'utf8')).cssRules.length);
   });

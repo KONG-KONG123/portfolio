@@ -1,3 +1,8 @@
+# Older stylesheets can still request the original font filenames.
+/assets/fonts/instrument-serif/italic.woff2 /assets/fonts/instrument-serif/italic.5a51946dfffa.woff2 302
+/assets/fonts/instrument-serif/normal.woff2 /assets/fonts/instrument-serif/normal.5eb09b5ac0e2.woff2 302
+/assets/fonts/playfair-display/playfair-display-latin-400-normal.woff2 /assets/fonts/playfair-display/playfair-display-latin-400-normal.1fe9ad5d8b2e.woff2 302
+
 # Retired media. A separate request for the missing destination skips the old URL's retention cache.
 /_posters/0ded840d84095942.webp /_retired-media 302
 /_posters/4c15acad94837885.webp /_retired-media 302

@@ -5,7 +5,7 @@ const journalArt = {
   proof: ([id,i]) => `assets/journal/proofs/${id}-${i}.webp`
 };
 
-window.PortfolioPage = (() => {
+function createPortfolioPage() {
   const originals = new Map(works.filter(work => work.category === 'AIGC').map(work => [work.id, work]));
   const stories = [
     {key:'mouse', ids:[12], folio:'01.1', en:'Mouse Concept', zh:'鼠标概念', layout:'panorama',
@@ -42,7 +42,7 @@ window.PortfolioPage = (() => {
   const conceptCount = new Set(stories.flatMap(s => s.ids)).size;
   const two = value => String(value).padStart(2, '0');
   const frame = ([id, i]) => originals.get(id).images[i];
-  const url = src => mediaKey(src).split('/').map(encodeURIComponent).join('/');
+  const url = src => PortfolioRuntime.mediaKey(src).split('/').map(encodeURIComponent).join('/');
   const arrow = (direction='out') => `<span class="cj-arrow cj-arrow-${direction}" aria-hidden="true">${icon('arrow')}</span>`;
 
   function photo(ref, alt, sizes) {
@@ -236,4 +236,4 @@ window.PortfolioPage = (() => {
   }
 
   return {key:'aigc', render:()=>cover()+contents()+note()+chapters.map(chapter).join('')+contactSheet()+process(),footer,mount};
-})();
+}

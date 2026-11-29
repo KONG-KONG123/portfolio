@@ -1,10 +1,23 @@
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 
 const root = new URL('../', import.meta.url);
 const pages = ['index', 'keyboards', 'aigc', 'motion', 'nothing'];
 const routes = new Map(pages.map(name => [name + '.html', name === 'index' ? '/' : '/' + name]));
 routes.set('media/nothing/NOTHING-Phone-2-Pro.html', '/media/nothing/NOTHING-Phone-2-Pro');
 const check = process.argv.includes('--check');
+const versions = new Map();
+
+function versionCode(html) {
+  return html.replace(/(\s(?:href|src)=")(assets\/[\w/-]+\.(?:js|css))(?:\?v=[\w.-]+)?"/g,
+    (_, attribute, path) => {
+      if (!versions.has(path)) {
+        const source = readFileSync(new URL(path, root), 'utf8').replaceAll('\r\n', '\n');
+        versions.set(path, createHash('sha256').update(source).digest('hex').slice(0, 12));
+      }
+      return attribute + path + '?v=' + versions.get(path) + '"';
+    });
+}
 
 function output(file, content) {
   const url = new URL(file, root);
@@ -29,7 +42,9 @@ for (const name of pages) {
   const file = name + '.html';
   const route = routes.get(file);
   const entry = 'assets/entries/' + (name === 'index' ? 'home' : name);
-  const source = readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n');
+  const editable = readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n');
+  const source = versionCode(editable);
+  if (source !== editable) output(file, source);
   const html = source.replace('<html ', '<html data-clean-urls ')
     .replace(/(\s(?:href|src)\s*=\s*)(["'])([^"'?#]+)([?#][^"']*)?\2/gi,
       (original, attribute, quote, path, suffix = '') => {

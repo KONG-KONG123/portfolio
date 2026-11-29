@@ -85,16 +85,32 @@
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const pill = document.querySelector('#cursorPill');
     const monolith = document.querySelector('#heroMonolith');
-    window.addEventListener('pointermove', event => {
+    let bounds, pointer, monolithFrame = 0;
+    const invalidateBounds = () => { bounds = null; };
+    window.addEventListener('scroll', invalidateBounds, {passive:true});
+    window.addEventListener('resize', invalidateBounds);
+    monolith.addEventListener('pointermove', event => {
+      pointer = event;
+      if (monolithFrame) return;
+      monolithFrame = requestAnimationFrame(() => {
+        monolithFrame = 0;
+        bounds ??= monolith.getBoundingClientRect();
+        monolith.style.setProperty('--mx', (pointer.clientX - bounds.left) + 'px');
+        monolith.style.setProperty('--my', (pointer.clientY - bounds.top) + 'px');
+      });
+    }, {passive:true});
+    monolith.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(monolithFrame);
+      monolithFrame = 0;
+      invalidateBounds();
+    });
+    function movePill(event) {
       pill.style.transform = 'translate3d(' + (event.clientX + 18) + 'px,' + (event.clientY + 18) + 'px,0)';
-      const rect = monolith.getBoundingClientRect();
-      if (rect.top < innerHeight && rect.bottom > 0) {
-        monolith.style.setProperty('--mx', event.clientX + 'px');
-        monolith.style.setProperty('--my', (event.clientY - rect.top) + 'px');
-      }
-    }, {passive: true});
+    }
     for (const item of findAll('[data-pill]')) {
-      item.addEventListener('pointerenter', () => {
+      item.addEventListener('pointermove', movePill, {passive:true});
+      item.addEventListener('pointerenter', event => {
+        movePill(event);
         pill.textContent = item.dataset.pill;
         pill.classList.add('on');
       });
