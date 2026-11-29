@@ -1,120 +1,93 @@
-$ErrorActionPreference = 'Stop'
+param(
+    [switch] $Staged,
+    [switch] $CheckOnly,
+    [string] $Message = ('update website ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
+)
 
+$ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
-$GitSafeArgs = @('-c', 'gc.auto=0', '-c', 'maintenance.auto=false')
+function Invoke-Git([string[]] $Arguments) {
+    & git -c gc.auto=0 -c maintenance.auto=false -c core.quotepath=false @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "git $($Arguments[0]) failed (exit $LASTEXITCODE)." }
+}
 
-function Invoke-Git {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string[]] $Arguments,
-        [switch] $AllowFailure
-    )
+function Invoke-Npm([string[]] $Arguments) {
+    & npm.cmd @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "npm $($Arguments -join ' ') failed (exit $LASTEXITCODE)." }
+}
 
-    & git @GitSafeArgs @Arguments
-    $exitCode = $LASTEXITCODE
+try {
+    $branch = Invoke-Git @('branch', '--show-current')
+    if (-not $branch) { throw 'Select the branch to publish before running this script.' }
+    $headCommit = Invoke-Git @('rev-parse', 'HEAD')
+    $headTree = Invoke-Git @('rev-parse', 'HEAD^{tree}')
+    $originalIndex = Invoke-Git @('write-tree')
+    $usingStaged = $Staged -or $originalIndex -ne $headTree
 
-    if ($exitCode -ne 0 -and -not $AllowFailure) {
-        throw "Git command failed: git $($Arguments -join ' ')"
+    if ($usingStaged) {
+        Write-Host 'Checking the staged files. Unstaged edits stay in the working copy.'
+    } else {
+        Write-Host 'Checking changes to tracked files. To include new files, stage the intended release first.'
+        Invoke-Npm @('run', 'build:pages')
     }
 
-    if ($AllowFailure) {
-        return $exitCode
+    $artifacts = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '.test-artifacts')).FullName
+    $runName = 'publish-' + [guid]::NewGuid().ToString('N')
+    $runDir = [IO.Directory]::CreateDirectory((Join-Path $artifacts $runName)).FullName
+    try {
+        $snapshot = [IO.Directory]::CreateDirectory((Join-Path $runDir 'site')).FullName
+        $previousIndex = $env:GIT_INDEX_FILE
+        try {
+            $env:GIT_INDEX_FILE = Join-Path $runDir 'index'
+            Invoke-Git @('read-tree', $originalIndex)
+            if (-not $usingStaged) { Invoke-Git @('add', '--update', '--', '.') }
+            $tree = Invoke-Git @('write-tree')
+
+            $tooLarge = Invoke-Git @('ls-tree', '-r', '-l', $tree) | Where-Object {
+                $_ -match '^\d+ blob [0-9a-f]+\s+(\d+)\t' -and [long]$Matches[1] -gt 25MB
+            }
+            if ($tooLarge) { throw ("Files above the Pages 25 MiB limit in this release:`n" + ($tooLarge -join "`n")) }
+
+            # Export precisely this index, including new assets and deletions.
+            $prefix = $snapshot.Replace('\', '/') + '/'
+            Invoke-Git @('checkout-index', '--all', "--prefix=$prefix")
+        } finally {
+            $env:GIT_INDEX_FILE = $previousIndex
+        }
+
+        Push-Location -LiteralPath $snapshot
+        try { Invoke-Npm @('test') } finally { Pop-Location }
+
+        if ($CheckOnly) { Write-Host 'Release snapshot passed.'; return }
+        if ((Invoke-Git @('rev-parse', 'HEAD')) -ne $headCommit -or
+            (Invoke-Git @('branch', '--show-current')) -ne $branch -or
+            (Invoke-Git @('write-tree')) -ne $originalIndex) {
+            throw 'The branch or staged files changed during testing. Run the release again.'
+        }
+
+        if ($tree -ne $headTree) {
+            if (-not $usingStaged) { Invoke-Git @('add', '--update', '--', '.') }
+            if ((Invoke-Git @('write-tree')) -ne $tree) {
+                throw 'The tracked files changed during testing. Review the staged release and retry.'
+            }
+            Invoke-Git @('diff', '--cached', '--stat')
+            Invoke-Git @('commit', '-m', $Message)
+        }
+        $commit = Invoke-Git @('rev-parse', 'HEAD')
+        if ((Invoke-Git @('rev-parse', 'HEAD^{tree}')) -ne $tree) {
+            throw 'The current commit differs from the tested release.'
+        }
+        # This also retries a previous push when there is nothing left to commit.
+        Invoke-Git @('push', 'origin', ("${commit}:refs/heads/$branch"))
+        Write-Host "Pushed $commit to $branch. Cloudflare Pages can now deploy it."
+    } finally {
+        $resolved = (Resolve-Path -LiteralPath $runDir).Path
+        if ((Split-Path -Parent $resolved) -eq $artifacts -and (Split-Path -Leaf $resolved) -eq $runName) {
+            Remove-Item -LiteralPath $resolved -Recurse -Force
+        }
     }
-}
-
-function Wait-BeforeExit {
-    Write-Host ''
-    Pause
-}
-
-trap {
-    Write-Host ''
-    Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host ''
-    Write-Host 'If Git reports unlink/repack errors, close other Git windows and pause Baidu sync, then run this script again.' -ForegroundColor Yellow
-    Wait-BeforeExit
+} catch {
+    [Console]::Error.WriteLine($_.Exception.Message)
     exit 1
 }
-
-Write-Host ''
-Write-Host '====================================' -ForegroundColor Cyan
-Write-Host ' Website Git Upload Start' -ForegroundColor Cyan
-Write-Host '====================================' -ForegroundColor Cyan
-Write-Host ''
-
-if (-not (Test-Path -LiteralPath '.git')) {
-    Write-Host 'ERROR: This folder is not a Git project.' -ForegroundColor Red
-    Write-Host 'Put this script in the folder that contains .git and index.html.' -ForegroundColor Yellow
-    Wait-BeforeExit
-    exit 1
-}
-
-if (-not (Test-Path -LiteralPath 'index.html')) {
-    Write-Host 'WARNING: index.html was not found in this folder.' -ForegroundColor Yellow
-}
-
-Write-Host 'Checking files larger than 25MB...' -ForegroundColor Cyan
-
-$largeFiles = Get-ChildItem -Recurse -File -Force | Where-Object {
-    $_.FullName -notmatch '\\\.git\\' -and $_.Length -gt 25MB
-} | Sort-Object Length -Descending
-
-if ($largeFiles.Count -gt 0) {
-    Write-Host ''
-    Write-Host 'ERROR: Some files are larger than 25MB. Cloudflare Pages may fail.' -ForegroundColor Red
-    Write-Host ''
-
-    foreach ($file in $largeFiles) {
-        $mb = [math]::Round($file.Length / 1MB, 2)
-        Write-Host "$mb MB  $($file.FullName)" -ForegroundColor Yellow
-    }
-
-    Write-Host ''
-    Write-Host 'Please compress or remove these files, then run again.' -ForegroundColor Red
-    Wait-BeforeExit
-    exit 1
-}
-
-Write-Host 'File size check passed.' -ForegroundColor Green
-Write-Host ''
-
-Write-Host 'Current Git changes:' -ForegroundColor Cyan
-Invoke-Git -Arguments @('status', '--short')
-
-Write-Host ''
-Write-Host 'Adding files...' -ForegroundColor Cyan
-Invoke-Git -Arguments @('add', '-A')
-
-$changes = & git @GitSafeArgs diff --cached --name-only
-
-if (-not $changes) {
-    Write-Host ''
-    Write-Host 'No changes to commit.' -ForegroundColor Yellow
-    Wait-BeforeExit
-    exit 0
-}
-
-$commitMessage = 'update website ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
-
-Write-Host ''
-Write-Host "Commit message: $commitMessage" -ForegroundColor Cyan
-Invoke-Git -Arguments @('commit', '-m', $commitMessage)
-
-Write-Host ''
-Write-Host 'Pushing to GitHub...' -ForegroundColor Cyan
-$branch = (& git @GitSafeArgs branch --show-current).Trim()
-
-if (-not $branch) {
-    throw 'Cannot detect current Git branch.'
-}
-
-Invoke-Git -Arguments @('push', 'origin', $branch)
-
-Write-Host ''
-Write-Host '====================================' -ForegroundColor Green
-Write-Host ' Upload complete. Cloudflare Pages will deploy automatically.' -ForegroundColor Green
-Write-Host '====================================' -ForegroundColor Green
-Write-Host ''
-
-Wait-BeforeExit

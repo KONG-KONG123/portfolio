@@ -2,7 +2,8 @@
   "name": "kongkong-portfolio",
   "private": true,
   "scripts": {
-    "test": "node scripts/build-effects.mjs --check && node --test tests/*.test.cjs",
+    "test": "node scripts/build-pages.mjs --check && node scripts/build-effects.mjs --check && node --test tests/*.test.cjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "build:effects": "node scripts/build-effects.mjs",
     "build:media": "python scripts/build-media.py"
   },

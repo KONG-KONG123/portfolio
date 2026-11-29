@@ -20,12 +20,29 @@ No client-side router or development server is required.
 - `assets/site.css`: existing visual system, retained for this structural change.
 - `assets/runtime.js`: dialog focus, scrolling and visibility lifecycle.
 
-The home page uses the site's local films and stills. Navigation and project links work directly from the HTML.
+The home page uses silent clips for gallery previews. The widescreen view loads the selected
+full film when it enters the viewport. Navigation and project links work directly from the HTML.
 Keyboards, AIGC and Motion supply `window.PortfolioPage.render()`. Change the page's own render
 function and CSS for a separate redesign, while retaining the shared dialog and
 contact elements. NOTHING displays the supplied self-contained HTML in a frame
 below the portfolio navigation. Its images, fonts, and interactions are embedded.
 Each entry includes its own header with relative links to all five pages.
+
+Edit the five HTML files at the project root for local double-click previews.
+`npm run build:pages` generates the Cloudflare entries in `assets/entries/`
+and the internal 200 mappings in `_redirects`. These entries link directly to
+the public routes, including chapter fragments and the NOTHING iframe.
+
+Double-click `run-update.bat` to rebuild the entries and publish tracked edits.
+For a release with new files or a subset of edits, run `npm run build:pages`
+and stage the intended sources, generated files and assets in Git first.
+The script uses that selection when present. It runs `npm test` on the exact
+release snapshot and checks the Pages file-size limit before committing and
+pushing. Use `.\update-site.ps1 -CheckOnly` to run the same checks locally.
+
+Keyboards, AIGC and Motion declare their scripts in execution order with
+`link[data-gallery-script]`. The browser preloads them together. `assets/runtime.js`
+executes them in order and retries an interrupted request while the static opening stays visible.
 
 ## AIGC Journal
 

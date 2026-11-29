@@ -11,10 +11,13 @@ const html = fs.readFileSync(path.join(root, 'keyboards.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'assets/effects.css'), 'utf8');
 const source = name => import(pathToFileURL(path.join(root, 'src/effects', name + '.mjs')));
 const key = 'portfolio-eye-position-v1';
+const template = new JSDOM(html);
+const widgets = ['pageLoader','eyeTracker','eyeContacts'].map(id =>
+  template.window.document.getElementById(id).outerHTML).join('');
+template.window.close();
 
 function fixture({width = 1440, height = 900, reduced = false, saved, canvas = true} = {}) {
-  const markup = html.slice(html.indexOf('  <div id="pageLoader"'), html.indexOf('  <script defer src="assets/effects.js'));
-  const dom = new JSDOM(`<!doctype html><style>${css}</style>${markup}<main id="app"></main><div id="modal" inert></div><div id="lightbox" inert></div>`, {
+  const dom = new JSDOM(`<!doctype html><style>${css}</style>${widgets}<main id="app"></main><div id="modal" inert></div><div id="lightbox" inert></div>`, {
     pretendToBeVisual:true, runScripts:'outside-only', url:'https://portfolio.test/'
   });
   const {window:win} = dom, doc = win.document;
@@ -246,105 +249,83 @@ test('eye stays draggable inside nested dialogs and survives their content clean
   stop(); f.dom.window.close();
 });
 
-test('the Orb animates from entry and waits for a slow image decode before revealing the page', async () => {
+test('the Orb appears only during a slow cover and releases immediately on load', async () => {
   const {startPageLoader} = await source('page-loader');
-  const f = fixture(), stop = startPageLoader(f.loader, f.win);
-  const image = f.doc.createElement('img');
-  image.setAttribute('data-opening-art','');
-  image.src = '/hero.webp';
-  let decoded;
-  image.decode = () => new Promise(resolve => { decoded = resolve; });
-  f.doc.body.append(image);
-  f.doc.dispatchEvent(new f.win.Event('DOMContentLoaded'));
+  const f = fixture();
+  f.doc.body.insertAdjacentHTML('beforeend','<img data-opening-art src="/hero.webp">');
+  const stop = startPageLoader(f.loader, f.win);
+  f.tick(399);
+  assert.equal(f.loader.hidden, true);
+  assert.equal(f.frames.size, 0);
+  f.tick(1);
   assert.equal(f.loader.hidden, false);
-  assert.equal(f.frames.size, 1);
+  assert.equal(f.win.getComputedStyle(f.loader).pointerEvents, 'none');
   const before = Buffer.from(f.surface.getContext('2d').getImageData(0, 0, 128, 128).data);
   assert.ok(before.some((value, index) => index % 4 === 3 && value > 0));
   f.tick(140);
   const after = Buffer.from(f.surface.getContext('2d').getImageData(0, 0, 128, 128).data);
   assert.notDeepEqual(after, before);
-  f.tick(2400);
-  image.dispatchEvent(new f.win.Event('load'));
-  assert.equal(f.loader.classList.contains('is-leaving'), false);
-  decoded(); await Promise.resolve();
-  assert.equal(f.loader.classList.contains('is-leaving'), true);
-  assert.equal(f.frames.size, 0);
-  f.tick(240); assert.equal(f.loader.hidden, true); assert.equal(f.timers.size, 0);
+  f.doc.querySelector('[data-opening-art]').dispatchEvent(new f.win.Event('load'));
+  assert.equal(f.loader.hidden, true);
+  assert.equal(f.frames.size, 0); assert.equal(f.timers.size, 0);
   stop(); f.dom.window.close();
 });
 
-test('all five pages paint the same entrance and a cached cover still gets 2.2 seconds', async () => {
+test('all five entries expose their static content and a ready cover skips the status entirely', async () => {
   const {startPageLoader} = await source('page-loader');
-  const signatures = new Set();
   for (const name of ['index','keyboards','aigc','motion','nothing']) {
     const dom = new JSDOM(fs.readFileSync(path.join(root, name+'.html'), 'utf8'));
     const doc = dom.window.document;
-    assert.equal(doc.querySelectorAll('#pageLoader').length, 1);
-    signatures.add(doc.querySelector('#pageLoader').outerHTML);
-    assert.match(doc.head.querySelector('script').textContent, /classList.add\('page-entering'\)/);
-    assert.equal(doc.querySelectorAll('[data-opening-art],[data-opening-poster],[data-opening-frame]').length, 1);
+    assert.ok(doc.getElementById('pageLoader').hidden);
+    assert.doesNotMatch(doc.head.innerHTML + css, /page-entering/);
+    assert.equal(doc.querySelectorAll('[data-opening-art],[data-opening-frame]').length, 1);
     dom.window.close();
   }
-  assert.equal(signatures.size, 1);
   const f = fixture();
   f.doc.body.insertAdjacentHTML('beforeend','<iframe data-opening-frame data-cover-ready="true"></iframe>');
-  const stop = startPageLoader(f.loader,f.win);
-  f.doc.dispatchEvent(new f.win.Event('DOMContentLoaded'));
-  f.tick(2199);
-  assert.equal(f.loader.hidden,false);
-  assert.equal(f.loader.classList.contains('is-leaving'),false);
-  f.tick(2);
-  assert.ok(f.loader.classList.contains('is-leaving'));
-  f.tick(240);
-  assert.equal(f.loader.hidden,true);
+  const stop = startPageLoader(f.loader, f.win);
+  f.tick(450);
+  assert.equal(f.loader.hidden, true);
+  assert.equal(f.frames.size, 0); assert.equal(f.timers.size, 0);
   stop(); f.dom.window.close();
 });
 
-test('navigating shows the loader immediately, carries over elapsed time and replays on history restoration', async () => {
+test('slow same-site navigation has feedback and back/forward restores the page immediately', async () => {
   const {startPageLoader} = await source('page-loader');
-  const f = fixture();
-  f.win.Date.now = () => 1700000000000 + f.win.performance.now();
-  Object.defineProperty(f.doc, 'readyState', {value:'complete', configurable:true});
-  const stop = startPageLoader(f.loader,f.win);
-  f.tick(2300); f.tick(240);
+  const f = fixture(), stop = startPageLoader(f.loader, f.win);
   f.doc.body.insertAdjacentHTML('beforeend','<header><nav><a id="section" href="#selected">Selected</a><a id="other" href="nothing.html#s06">NOTHING</a></nav></header>');
-  const click = (id,options={}) => f.doc.getElementById(id).dispatchEvent(new f.win.MouseEvent('click',{bubbles:true,...options}));
-  click('section');click('other',{ctrlKey:true});assert.equal(f.loader.hidden,true);
-  click('other');assert.equal(f.loader.hidden,false);
-  const key = 'portfolio-navigation-start';
-  assert.equal(JSON.parse(f.win.sessionStorage.getItem(key))[0],'/nothing');
-  stop();
-  f.dom.reconfigure({url:'https://portfolio.test/nothing#s06'});
-  f.tick(800);
-  const finish = startPageLoader(f.loader,f.win);
-  f.tick(1399);assert.ok(!f.loader.classList.contains('is-leaving'));
-  f.tick(2);assert.ok(f.loader.classList.contains('is-leaving'));
-  f.tick(240);assert.equal(f.loader.hidden,true);
+  const click = (id, options={}) => f.doc.getElementById(id).dispatchEvent(new f.win.MouseEvent('click',{bubbles:true,...options}));
+  click('section'); click('other', {ctrlKey:true}); f.tick(450);
+  assert.equal(f.loader.hidden, true);
+  click('other'); f.tick(401);
+  assert.equal(f.loader.hidden, false);
+  f.win.dispatchEvent(new f.win.PageTransitionEvent('pagehide',{persisted:true}));
   f.win.dispatchEvent(new f.win.PageTransitionEvent('pageshow',{persisted:true}));
-  f.tick(2000);assert.ok(!f.loader.hidden && !f.loader.classList.contains('is-leaving'));
-  f.tick(205);f.tick(240);assert.equal(f.loader.hidden,true);
-  finish(); f.dom.window.close();
+  f.tick(500);
+  assert.equal(f.loader.hidden, true);
+  assert.equal(f.frames.size, 0); assert.equal(f.timers.size, 0);
+  stop(); f.dom.window.close();
 });
 
-test('loader releases a stalled cover, respects reduced motion and also completes without Canvas', async () => {
+test('a stalled or failed cover releases its status, including with reduced motion and without Canvas', async () => {
   const {startPageLoader} = await source('page-loader');
   const f = fixture();
   f.doc.body.insertAdjacentHTML('beforeend','<iframe data-opening-frame></iframe>');
   const stop = startPageLoader(f.loader, f.win);
-  f.doc.dispatchEvent(new f.win.Event('DOMContentLoaded'));
+  f.tick(401); assert.equal(f.frames.size, 1);
   f.hidden(true); assert.equal(f.frames.size, 0);
   f.hidden(false); assert.equal(f.frames.size, 1);
   f.motion.matches = true; f.motion.dispatchEvent(new f.win.Event('change'));
   assert.equal(f.frames.size, 0);
-  f.tick(5999); assert.equal(f.loader.hidden,false);
-  f.tick(2); assert.equal(f.loader.hidden,true);
+  f.tick(4600); assert.equal(f.loader.hidden, true);
   assert.equal(f.frames.size, 0); assert.equal(f.timers.size, 0);
   stop(); f.dom.window.close();
   const noCanvas = fixture({canvas:false});
+  noCanvas.doc.body.insertAdjacentHTML('beforeend','<img data-opening-art src="/hero.webp">');
   const reset = startPageLoader(noCanvas.loader, noCanvas.win);
-  noCanvas.doc.dispatchEvent(new noCanvas.win.Event('DOMContentLoaded'));
-  assert.equal(noCanvas.loader.hidden,false); assert.equal(noCanvas.frames.size,0);
-  noCanvas.tick(2200); noCanvas.tick(240); assert.equal(noCanvas.loader.hidden,true);
+  noCanvas.tick(401); assert.equal(noCanvas.loader.hidden, false); assert.equal(noCanvas.frames.size, 0);
+  noCanvas.doc.querySelector('[data-opening-art]').dispatchEvent(new noCanvas.win.Event('error'));
+  assert.equal(noCanvas.loader.hidden, true);
   reset(); noCanvas.dom.window.close();
 });
 
@@ -356,23 +337,20 @@ test('an isolated file preview uses document load when the iframe cannot signal 
   f.doc.body.append(frame);
   Object.defineProperty(frame,'contentDocument',{value:null});
   const stop = startPageLoader(f.loader,f.win);
-  f.doc.dispatchEvent(new f.win.Event('DOMContentLoaded'));
-  f.tick(400);
+  f.tick(401); assert.equal(f.loader.hidden, false);
   f.win.dispatchEvent(new f.win.Event('load'));
-  f.tick(1800);f.tick(240);
   assert.equal(f.loader.hidden,true);
   stop(); f.dom.window.close();
 });
 
-test('no-JS markup fails open, and the shipped standalone bundle initializes without React', () => {
+test('no-JS markup fails open, and the standalone bundle initializes without covering the page', () => {
   const f = fixture();
   assert.equal(f.loader.hidden, true); assert.equal(f.eye.hidden, true);
   f.win.eval(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'));
-  assert.equal(f.eye.hidden, false); assert.equal(f.loader.hidden, false);
+  assert.equal(f.eye.hidden, false); assert.equal(f.loader.hidden, true);
   assert.equal(f.win.React, undefined);
-  assert.match(css, /loader-failsafe 0s 7s/);
   assert.match(css, /touch-action: none !important/);
-  f.tick(6100); f.tick(250); f.hidden(true);
+  f.hidden(true);
   assert.equal(f.frames.size, 0); assert.equal(f.timers.size, 0);
   f.dom.window.close();
 });
@@ -385,7 +363,9 @@ test('render effect assets for visual inspection at desktop/mobile sizes', async
   const artifacts = path.join(root, '.test-artifacts');
   fs.mkdirSync(artifacts, {recursive:true});
   for (const [i, width] of [1440, 390].entries()) {
-    const f = fixture({width}), stopEye = startEyeTracker(f.eye, f.win), stopLoader = startPageLoader(f.loader, f.win);
+    const f = fixture({width});
+    f.doc.body.insertAdjacentHTML('beforeend','<img data-opening-art src="/hero.webp">');
+    const stopEye = startEyeTracker(f.eye, f.win), stopLoader = startPageLoader(f.loader, f.win);
     f.pointer(f.win, 'pointermove', 20, 40);
     for (let frame = 0; frame < 30; frame++) f.tick();
     const svg = f.eye.querySelector('svg').outerHTML.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ').replace('class="eye-body"', 'fill="#292929" stroke="#494949" stroke-width="0.7"');

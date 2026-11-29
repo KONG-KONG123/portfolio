@@ -1,0 +1,65 @@
+<!doctype html>
+<html data-clean-urls lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motion · 动画放映厅 | KONGKONG STUDIO</title>
+  <meta name="description" content="空空Studio 动画放映厅：产品动画、AI 影像与生活方式短片。" />
+  <link rel="preload" as="image" href="media/motion/screening/opening.webp" imagesrcset="media/display/feb085982733-640.webp 640w, media/display/feb085982733-1280.webp 1280w, media/display/feb085982733-1600.webp 1600w" imagesizes="100vw" fetchpriority="high" />
+  <link rel="icon" type="image/png" sizes="500x500" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="stylesheet" href="assets/site.css" onerror="this.onerror=null;this.href+='?retry=1'" />
+  <link rel="stylesheet" id="effectsStyles" href="assets/effects.css?v=instant-1" media="print" onload="this.media='all'" onerror="this.onerror=null;this.href+='&amp;retry=1'" />
+  <link rel="stylesheet" href="assets/pages.css?v=gallery-1" onerror="this.onerror=null;this.href+='&amp;retry=1'" />
+  <link rel="stylesheet" href="assets/pages/motion.css?v=ffb59cb" onerror="this.onerror=null;this.href+='&amp;retry=1'" />
+  <link rel="preload" as="script" href="assets/media-info.js?v=images-1" fetchpriority="low" data-gallery-script />
+  <link rel="preload" as="script" href="assets/profile.js" fetchpriority="low" data-gallery-script />
+  <link rel="preload" as="script" href="assets/portfolio-data.js?v=images-1" fetchpriority="low" data-gallery-script />
+  <link rel="preload" as="script" href="assets/pages/motion-media.js?v=ffb59cb" fetchpriority="low" data-gallery-script />
+  <link rel="preload" as="script" href="assets/pages/motion-player.js?v=images-1" fetchpriority="low" data-gallery-script />
+  <link rel="preload" as="script" href="assets/pages/motion.js?v=routes-1" fetchpriority="low" data-gallery-script />
+  <link rel="preload" as="script" href="assets/portfolio.js?v=routes-1" fetchpriority="low" data-gallery-script />
+</head>
+<body data-page="motion">
+  <div id="pageLoader" hidden role="status" lang="en">
+    <div class="loader-content"><canvas width="128" height="128" aria-hidden="true"></canvas><span>Loading</span></div>
+  </div>
+  <button id="eyeTracker" type="button" hidden aria-label="联系方式，双击展开，方向键移动，Home 键复位" title="拖动眼睛，双击展开联系方式" aria-keyshortcuts="Enter Space ArrowUp ArrowDown ArrowLeft ArrowRight Home" aria-expanded="false" aria-controls="eyeContacts">
+    <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">
+      <defs><clipPath id="eyeTrackerClip"><path d="M30 6H70A24 24 0 0 1 94 30V70A24 24 0 0 1 70 94H30A24 24 0 0 1 6 70V30A24 24 0 0 1 30 6Z" /></clipPath></defs>
+      <path class="eye-body" d="M30 6H70A24 24 0 0 1 94 30V70A24 24 0 0 1 70 94H30A24 24 0 0 1 6 70V30A24 24 0 0 1 30 6Z" />
+      <g clip-path="url(#eyeTrackerClip)" fill="#fafafa"><g data-eye><rect /></g><g data-eye><rect /></g></g>
+    </svg>
+  </button>
+  <div id="eyeContacts" role="group" aria-label="联系方式" hidden>
+    <button type="button" data-eye-contact="wechat" title="微信" aria-label="微信"><img class="contact-symbol" loading="lazy" src="logo/contact-wechat.svg" width="28" height="28" alt="" /></button>
+    <button type="button" data-eye-contact="email" title="邮箱" aria-label="邮箱"><img class="contact-symbol" loading="lazy" src="logo/contact-mail.svg" width="28" height="28" alt="" /></button>
+    <a data-eye-contact="xiaohongshu" target="_blank" rel="noopener noreferrer" title="小红书" aria-label="小红书"><img loading="lazy" src="logo/xiaohongshu.svg" width="28" height="28" alt="" /></a>
+    <a data-eye-contact="zcool" target="_blank" rel="noopener noreferrer" title="站酷" aria-label="站酷"><img loading="lazy" src="logo/zhanku123.svg" width="28" height="28" alt="" /></a>
+    <a data-eye-contact="behance" target="_blank" rel="noopener noreferrer" title="Behance" aria-label="Behance"><img loading="lazy" src="logo/Behance.svg" width="28" height="28" alt="" /></a>
+  </div>
+  <div id="scrollProgress" class="scroll-progress"></div>
+  <header class="site-header"><a class="site-logo" href="/" aria-label="Home"><svg id="defaultLogo" width="36" height="28" viewBox="0 0 322 244" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20,21.888888888061047 L21,222.88888888806105 L74,223.88888888806105 L71.77777099609375,138 Q116,173.88888888806105 134.77777099609375,224 L190,222.88888888806105 Q176,171.88888888806105 114.77777099609375,122 Q152,97.88888888806105 174.77777099609375,58 L224.77777099609375,58 L164.77777099609375,122 Q216,171.88888888806105 245,222.88888888806105 L301,222.88888888806105 Q277,172.88888888806105 220.77777099609375,122 Q276,82.88888888806105 301.77777099609375,20 L135.77777099609375,20 Q113,74.88888888806105 72.77777099609375,107 L73.77777099609375,21 L20,21.888888888061047 Z" fill="currentColor"/></svg></a><nav class="nav" aria-label="Main navigation"><a href="/">Home</a><a href="/keyboards">Keyboards</a><a href="/aigc">AIGC</a><a href="/motion" class="active" aria-current="page">Motion</a><a href="/nothing">NOTHING</a></nav><button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle theme"></button></header>
+  <button id="backToTop" class="back-to-top" type="button" aria-label="Back to top">↑</button>
+  <main id="app"><section class="sr-page sr-opening"><span class="sr-surface"><img data-opening-art class="sr-poster" src="media/motion/screening/opening.webp" srcset="media/display/feb085982733-640.webp 640w, media/display/feb085982733-1280.webp 1280w, media/display/feb085982733-1600.webp 1600w" sizes="100vw" width="1600" height="900" fetchpriority="high" alt=""></span><div class="sr-opening-inner sr-inset"><div class="sr-opening-group"><p class="sr-kicker">空空Studio / Screening Room</p><h1>Motion</h1><a href="media/motion/screening/showreel.mp4">Play Showreel</a></div></div></section></main>
+  <div id="modal" class="modal" aria-hidden="true" inert></div>
+  <div id="lightbox" class="lightbox" aria-hidden="true" inert></div>
+  <div id="wechatModal" class="wechat-modal" aria-hidden="true" inert></div>
+  <p id="galleryRetry" hidden>作品列表暂时无法载入。 <button type="button" class="btn">重新加载作品</button></p>
+  <script defer src="assets/runtime.js?v=routes-1" onerror="
+    const notice = document.getElementById('galleryRetry');
+    let attempt = 0;
+    function retry() {
+      notice.hidden = true;
+      const script = document.createElement('script');
+      script.src = bootstrap.src + '&amp;retry=' + (++attempt);
+      script.onerror = () => { notice.hidden = false; };
+      bootstrap.after(script);
+    }
+    const bootstrap = this;
+    notice.querySelector('button').onclick = retry;
+    retry();
+  "></script>
+  <script defer fetchpriority="low" src="assets/effects.js?v=instant-1"></script>
+</body>
+</html>

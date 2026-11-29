@@ -6,6 +6,7 @@
   const observable = 'IntersectionObserver' in window;
   const insideViewport = {rootMargin: '-1px 0px'};
   const visibleVideos = new Set();
+  const connection = navigator.connection;
   const inactiveLayers = '.hero-mode:not(.active), .hm-slide:not(.active), .hs-reel:not(.active)';
 
   function prepareStill(container) {
@@ -18,7 +19,9 @@
   }
 
   function syncVideo(video) {
-    if (visibleVideos.has(video) && !video.closest(inactiveLayers) && !navigator.connection?.saveData) {
+    const limited = connection?.saveData || /2g/.test(connection?.effectiveType || '');
+    if (visibleVideos.has(video) && !video.closest(inactiveLayers) && !limited) {
+      if (!video.hasAttribute('src')) video.src = video.dataset.src;
       if (video.paused) video.play().catch(() => {});
     } else if (!video.paused) {
       video.pause();
@@ -34,6 +37,7 @@
       }, insideViewport);
     }
   }
+  connection?.addEventListener?.('change', () => visibleVideos.forEach(syncVideo));
 
   function markButton(button, active, className = 'active') {
     button.classList.toggle(className, active);

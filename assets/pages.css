@@ -1,5 +1,7 @@
 /* Shared navigation; individual page layouts live in assets/pages/. */
 :root { --portfolio-header-height: 64px; }
+#galleryRetry { margin: 0; padding: 24px; text-align: center; }
+#galleryRetry .btn { margin-inline-start: 8px; }
 :is(.kb-project, .cj-story-copy h3, .sr-entry, .sr-feature-image)[id] {
   scroll-margin-block-start: calc(var(--portfolio-header-height) + 16px);
 }

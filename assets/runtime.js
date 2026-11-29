@@ -130,5 +130,80 @@
     try { return decodeURIComponent(src).replace(/\\/g, '/').replace(/^\.\//, ''); }
     catch { return src; }
   };
-  window.PortfolioRuntime = {watchVisibility, createDialogs, mediaKey};
+  const pageHref = name => document.documentElement.hasAttribute('data-clean-urls') ? '/' + name : name + '.html';
+  window.PortfolioRuntime = {watchVisibility, createDialogs, mediaKey, pageHref};
+
+  function retryURL(href, attempt = 1) {
+    const url = new URL(href);
+    url.searchParams.set('retry', String(attempt));
+    return url.href;
+  }
+
+  // Retry only the selected cover candidate. Keep the other sizes and the
+  // portrait/landscape sources available if the visitor rotates the screen.
+  function watchCoverImage(img) {
+    if (!img || img.dataset.retryWatched) return;
+    img.dataset.retryWatched = 'true';
+    function retry() {
+      img.removeEventListener('error', retry);
+      const failed = img.currentSrc || img.src;
+      if (!failed) return;
+      const href = retryURL(failed);
+      const sources = img.closest('picture')?.querySelectorAll('source[srcset]') || [];
+      for (const source of [...sources, img]) {
+        const srcset = source.getAttribute('srcset');
+        if (!srcset) continue;
+        const updated = srcset.replace(/(^|,\s*)([^\s,]+)/g, (match, prefix, src) =>
+          new URL(src, img.baseURI).href === failed ? prefix + href : match);
+        if (updated !== srcset) source.setAttribute('srcset', updated);
+      }
+      if (img.src === failed) img.src = href;
+    }
+    img.addEventListener('error', retry, {once:true});
+    if (img.complete && !img.naturalWidth) retry();
+  }
+
+  watchCoverImage(document.querySelector('img[data-opening-art], [data-opening-art] img'));
+  const frame = document.querySelector('[data-opening-frame]');
+  if (frame) {
+    const watchFrameCover = () => watchCoverImage(frame.contentDocument?.querySelector('.hero .ph img'));
+    frame.addEventListener('portfolio:cover-ready', watchFrameCover, {once:true});
+    frame.addEventListener('load', watchFrameCover);
+    watchFrameCover();
+  }
+
+  // The HTML preloads these classic scripts in parallel. Execute each only
+  // after its prerequisites succeed, including in double-clicked file previews.
+  const resources = [...document.querySelectorAll('link[data-gallery-script]')];
+  if (!resources.length) return;
+  const notice = document.getElementById('galleryRetry');
+  const retryButton = notice.querySelector('button');
+  let index = 0;
+
+  function loadScript(attempt = 0) {
+    const {href} = resources[index];
+    const script = document.createElement('script');
+    script.src = attempt ? retryURL(href, attempt) : href;
+    script.onload = () => {
+      if (++index < resources.length) loadScript();
+      else {
+        document.dispatchEvent(new Event('portfolio:ready'));
+        if (location.hash && !window.scrollY) {
+          document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'});
+        }
+      }
+    };
+    script.onerror = () => {
+      script.remove();
+      if (!attempt) { loadScript(1); return; }
+      notice.hidden = false;
+      retryButton.onclick = () => {
+        retryButton.onclick = null;
+        notice.hidden = true;
+        loadScript(attempt + 1);
+      };
+    };
+    document.head.append(script);
+  }
+  loadScript();
 }());

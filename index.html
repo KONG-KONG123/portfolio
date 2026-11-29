@@ -3,15 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<script>document.documentElement.classList.add('page-entering')</script>
 <title>KONGKONG STUDIO — 空空视觉 · 3D &amp; AIGC Commercial Visual Direction</title>
 <meta name="description" content="空空Studio · AIGC 商业视觉创作 · 三维产品渲染、AIGC 图像与动态影像作品集" />
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/instrument-serif/normal.woff2" crossorigin />
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/instrument-serif/italic.woff2" crossorigin />
+<link rel="preload" as="image" media="(orientation: portrait)" href="assets/covers/prism-portrait.webp?v=4" fetchpriority="high" />
+<link rel="preload" as="image" media="(orientation: landscape)" href="assets/covers/prism-wide.webp?v=4" fetchpriority="high" />
 <link rel="icon" type="image/png" href="favicon.png" />
 <link rel="apple-touch-icon" href="favicon.png" />
-<link rel="stylesheet" href="assets/pages/home.css?v=prism-2" />
-<link rel="stylesheet" href="assets/effects.css?v=entry-3" />
+<link rel="stylesheet" href="assets/pages/home.css?v=prism-2" onerror="this.onerror=null;this.href+='&amp;retry=1'" />
+<link rel="stylesheet" id="effectsStyles" href="assets/effects.css?v=instant-1" media="print" onload="this.media='all'" onerror="this.onerror=null;this.href+='&amp;retry=1'" />
 </head>
 <body id="top" data-page="home">
   <div id="pageLoader" hidden role="status" lang="en">
@@ -57,9 +56,9 @@
   </div>
   <div class="prism-bottom">
     <nav class="prism-chapters" aria-label="Poster chapters">
-      <a href="keyboards.html">01 Keyboards ↗</a>
-      <a href="aigc.html">02 AIGC ↗</a>
-      <a href="motion.html">03 Motion ↗</a>
+      <a data-prism-link="keyboards" href="keyboards.html">01 Keyboards ↗</a>
+      <a data-prism-link="aigc" href="aigc.html">02 AIGC ↗</a>
+      <a data-prism-link="motion" href="motion.html">03 Motion ↗</a>
     </nav>
     <a class="prism-scroll" href="#heroZone">Scroll to enter <i aria-hidden="true"></i></a>
     <button type="button" class="prism-size" hidden title="Change lens diameter" aria-label="Change lens diameter">
@@ -82,13 +81,13 @@
   <section class="hero-mode h-monolith active" data-hero-panel="1" id="heroMonolith">
     <div class="hm-media-stack">
       <div class="hm-slide active" data-slide="0">
-        <video loading="lazy" src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video>
+        <video loading="lazy" data-src="media/motion/screening/home-mouse.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video>
       </div>
       <div class="hm-slide" data-slide="1">
         <img loading="lazy" decoding="async" data-src="作品集文件/办公场景0000_(0-00-00-00) 1.webp" data-srcset="media/display/43099d00723b-640.webp 640w, media/display/43099d00723b-1280.webp 1280w, media/display/43099d00723b-1600.webp 1600w, media/display/43099d00723b-1920.webp 1920w" sizes="100vw" alt="WH 80 暗调金属键盘商业渲染" />
       </div>
       <div class="hm-slide" data-slide="2">
-        <video loading="lazy" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
+        <video loading="lazy" data-src="media/motion/screening/home-mower.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
       </div>
     </div>
     <div class="hm-vignette"></div>
@@ -151,7 +150,7 @@
         </div>
       </a>
       <a class="ht-pillar" href="aigc.html" data-pill="AIGC ↗">
-        <div class="ht-bg"><video loading="lazy" src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video></div>
+        <div class="ht-bg"><video loading="lazy" data-src="media/motion/screening/home-mouse.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video></div>
         <div class="ht-shade"></div>
         <div class="ht-content">
           <span class="ht-num">CHAPTER 02 · 09 CONCEPTS</span>
@@ -161,7 +160,7 @@
         </div>
       </a>
       <a class="ht-pillar" href="motion.html" data-pill="MOTION ↗">
-        <div class="ht-bg"><video loading="lazy" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video></div>
+        <div class="ht-bg"><video loading="lazy" data-src="media/motion/screening/home-mower.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video></div>
         <div class="ht-shade"></div>
         <div class="ht-content">
           <span class="ht-num">CHAPTER 03 · 12 FILMS</span>
@@ -185,13 +184,13 @@
     </div>
     <div class="hs-screen" data-pill="FULL REEL">
       <div class="hs-reel active" data-reel="0">
-        <video loading="lazy" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
+        <video loading="lazy" data-src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video>
       </div>
       <div class="hs-reel" data-reel="1">
-        <video loading="lazy" src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video>
+        <video loading="lazy" data-src="作品集文件/ai视频/鼠标动画.mp4" muted loop playsinline preload="none" poster="media/display/a3a4e6b8ecf3-640.webp"></video>
       </div>
       <div class="hs-reel" data-reel="2">
-        <video loading="lazy" src="media/motion/phone-ai-montage.mp4" muted loop playsinline preload="none" poster="_posters/4c7f6bf5a41f009c.webp"></video>
+        <video loading="lazy" data-src="media/motion/phone-ai-montage.mp4" muted loop playsinline preload="none" poster="_posters/4c7f6bf5a41f009c.webp"></video>
       </div>
       <div class="hs-hud">
         <span class="mono hs-tag" id="scopeLabel">REEL 01 · MOWER AI COMMERCIAL</span>
@@ -286,7 +285,7 @@
 <!-- Chapter 03: Motion (Upgraded to newest Mower AI TVC!) -->
 <section class="chapter" data-pill="WATCH FILMS ↗">
   <div class="pin">
-    <div class="frame"><video loading="lazy" src="media/motion/mower-ai-tvc.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video></div>
+    <div class="frame"><video loading="lazy" data-src="media/motion/screening/home-mower.mp4" muted loop playsinline preload="none" poster="assets/covers/mower-ai-tvc.webp"></video></div>
     <div class="chapter-overlay">
       <div class="chapter-top">
         <span class="mono">CHAPTER 03 / 04 · 2026</span>
@@ -399,7 +398,7 @@
       <a class="work-card span-6 reveal" href="motion.html#film-30" data-pill="查看影片 ↗">
         <div class="work-media">
           <span class="work-badge">Motion</span>
-          <video loading="lazy" src="media/motion/tourbox-product-film.mp4" muted loop playsinline preload="none" poster="_posters/b7487d91465651e1.webp"></video>
+          <video loading="lazy" data-src="media/motion/screening/home-tourbox.mp4" muted loop playsinline preload="none" poster="_posters/b7487d91465651e1.webp"></video>
         </div>
         <div class="work-meta">
           <div><b>TourBox 产品动画</b><span>半透明控制器的旋钮与按键</span><small>2026 · 片长 00:49</small></div>
@@ -514,11 +513,11 @@
 
 <div class="cursor-pill" id="cursorPill" aria-hidden="true">ENTER ↗</div>
 
-<script defer src="assets/runtime.js?v=brand-1"></script>
+<script defer src="assets/runtime.js?v=routes-1"></script>
+<script defer src="assets/pages/home.js?v=preview-1"></script>
 <script defer src="assets/profile.js"></script>
-<script defer src="assets/standalone-contacts.js?v=contacts-2"></script>
-<script defer src="assets/effects.js?v=entry-4"></script>
-<script defer src="assets/pages/home.js?v=prism-1"></script>
-<script defer src="assets/pages/home-prism.js?v=prism-5"></script>
+<script defer src="assets/standalone-contacts.js?v=contacts-3"></script>
+<script defer fetchpriority="low" src="assets/pages/home-prism.js?v=routes-1"></script>
+<script defer fetchpriority="low" src="assets/effects.js?v=instant-1"></script>
 </body>
 </html>

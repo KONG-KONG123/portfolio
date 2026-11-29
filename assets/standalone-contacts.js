@@ -9,11 +9,11 @@
     </svg>
   </button>
   <div id="eyeContacts" role="group" aria-label="联系方式" hidden>
-    <button type="button" data-eye-contact="wechat" title="微信" aria-label="微信"><img class="contact-symbol" src="logo/contact-wechat.svg" width="28" height="28" alt="" /></button>
-    <button type="button" data-eye-contact="email" title="邮箱" aria-label="邮箱"><img class="contact-symbol" src="logo/contact-mail.svg" width="28" height="28" alt="" /></button>
-    <a data-eye-contact="xiaohongshu" target="_blank" rel="noopener noreferrer" title="小红书" aria-label="小红书"><img src="logo/xiaohongshu.svg" width="28" height="28" alt="" /></a>
-    <a data-eye-contact="zcool" target="_blank" rel="noopener noreferrer" title="站酷" aria-label="站酷"><img src="logo/zhanku123.svg" width="28" height="28" alt="" /></a>
-    <a data-eye-contact="behance" target="_blank" rel="noopener noreferrer" title="Behance" aria-label="Behance"><img src="logo/Behance.svg" width="28" height="28" alt="" /></a>
+    <button type="button" data-eye-contact="wechat" title="微信" aria-label="微信"><img class="contact-symbol" loading="lazy" src="logo/contact-wechat.svg" width="28" height="28" alt="" /></button>
+    <button type="button" data-eye-contact="email" title="邮箱" aria-label="邮箱"><img class="contact-symbol" loading="lazy" src="logo/contact-mail.svg" width="28" height="28" alt="" /></button>
+    <a data-eye-contact="xiaohongshu" target="_blank" rel="noopener noreferrer" title="小红书" aria-label="小红书"><img loading="lazy" src="logo/xiaohongshu.svg" width="28" height="28" alt="" /></a>
+    <a data-eye-contact="zcool" target="_blank" rel="noopener noreferrer" title="站酷" aria-label="站酷"><img loading="lazy" src="logo/zhanku123.svg" width="28" height="28" alt="" /></a>
+    <a data-eye-contact="behance" target="_blank" rel="noopener noreferrer" title="Behance" aria-label="Behance"><img loading="lazy" src="logo/Behance.svg" width="28" height="28" alt="" /></a>
   </div>
   <div id="wechatModal" class="studio-contact-overlay" aria-hidden="true" inert></div>`);
   const menu = document.getElementById('eyeContacts');
@@ -46,7 +46,7 @@
   window.openEmail = () => showContact('email');
   window.closeWechat = () => dialogs.close(overlay);
   wechatLink?.addEventListener('click', event => {
-    if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey || document.getElementById('effectsStyles')?.media === 'print') return;
     event.preventDefault();
     window.openWechat();
   });

@@ -21,21 +21,21 @@
       id: 'seal1', kind: 'seal', style: 'titanium', core: '01',
       ring: '01 • KEYBOARDS • 3D RENDERING • ',
       sx: 0.415, sy: 0.215, rBase: 49, rot: -0.16,
-      href: 'keyboards.html',
+      href: hero.querySelector('[data-prism-link="keyboards"]').getAttribute('href'),
       dx: 0, dy: 0, mx: 0, my: 0, scale: 1, spin: 0
     },
     {
       id: 'seal2', kind: 'seal', style: 'frosted', core: '02',
       ring: '02 • COMMERCIAL AIGC • CONCEPT • ',
       sx: 0.905, sy: 0.405, rBase: 48, rot: 0.20,
-      href: 'aigc.html',
+      href: hero.querySelector('[data-prism-link="aigc"]').getAttribute('href'),
       dx: 0, dy: 0, mx: 0, my: 0, scale: 1, spin: 1.4
     },
     {
       id: 'seal3', kind: 'seal', style: 'pewter', core: '03',
       ring: '03 • MOTION DIRECTION • FILM • ',
       sx: 0.02, sy: 0.815, rBase: 47, rot: 0.14,
-      href: 'motion.html',
+      href: hero.querySelector('[data-prism-link="motion"]').getAttribute('href'),
       dx: 0, dy: 0, mx: 0, my: 0, scale: 1, spin: 2.8
     },
     {

@@ -64,7 +64,7 @@
       <section class="kb-details"><div class="kb-width"><div class="kb-heading"><h2>Details Matter</h2>
         <div class="kb-controls">${[-1,1].map(dir => `<button type="button" data-step="${dir}" aria-controls="kb-film" aria-label="${dir < 0 ? '上一组细节' : '下一组细节'}" title="${dir < 0 ? '上一组细节' : '下一组细节'}"><span aria-hidden="true">${dir < 0 ? '←' : '→'}</span></button>`).join('')}</div></div>
         <div class="kb-film" id="kb-film">${details.map(([label,title,file],i) => `<button type="button" data-detail="${i}" aria-label="查看${title}大图"><span class="kb-film-image"><img loading="lazy" decoding="async" src="${imageURL(base + file)}"${screenAttrs(base + file,'auto, (max-width: 680px) 60vw, 22vw')}${mediaDimensions(base + file)} alt=""></span><span class="kb-film-caption"><span>${number(i+1)} / ${label}</span>${title}</span></button>`).join('')}</div></div></section>
-      <a class="kb-next" href="aigc.html"><img src="${thumbnailFor(aigcHero.cover)}" alt="" loading="lazy" decoding="async"><span class="kb-next-inner kb-width"><span class="kb-kicker">Next Chapter / 02</span><strong>AIGC</strong><span class="kb-next-arrow" aria-hidden="true">↗</span></span></a>
+      <a class="kb-next" href="${PortfolioRuntime.pageHref('aigc')}"><img src="${thumbnailFor(aigcHero.cover)}" alt="" loading="lazy" decoding="async"><span class="kb-next-inner kb-width"><span class="kb-kicker">Next Chapter / 02</span><strong>AIGC</strong><span class="kb-next-arrow" aria-hidden="true">↗</span></span></a>
     </div>`;
   }
 
@@ -108,6 +108,5 @@
     credit.innerHTML = '<span>© 2026 空空Studio</span><span>Product Visualization</span>';
     document.querySelector('#contact').append(credit);
   }
-  window.PortfolioPage = {key:'keyboards', render};
-  document.addEventListener('DOMContentLoaded', mount, {once:true});
+  window.PortfolioPage = {key:'keyboards', render, mount};
 })();

@@ -17,10 +17,11 @@ function localAssetPath(ref) {
 }
 
 // DOM-only tests: no browser, network, video decoding, layout engine or WebGL.
-function boot({mobile = false, reduced = false, effects = false, saveData = false, page = 'keyboards', protocol = 'https:'} = {}) {
+function boot({mobile = false, reduced = false, effects = false, saveData = false, page = 'keyboards', protocol = 'https:', published = false, rejectScript = () => false} = {}) {
   const filename = page === 'home' ? 'index.html' : `${page}.html`;
-  const markup = fs.readFileSync(path.join(root, filename), 'utf8');
-  const dom = new JSDOM(markup, {runScripts:'outside-only', pretendToBeVisual:true, url:`${protocol}//portfolio.test/${filename}`});
+  const markup = fs.readFileSync(path.join(root, published ? 'assets/entries/' + page + '.html' : filename), 'utf8');
+  const pathname = published ? (page === 'home' ? '' : page) : filename;
+  const dom = new JSDOM(markup, {runScripts:'outside-only', pretendToBeVisual:true, url:`${protocol}//portfolio.test/${pathname}`});
   const {window} = dom;
   const {document} = window;
   if (saveData) Object.defineProperty(window.navigator, 'connection', {configurable:true, value:{saveData:true}});
@@ -62,6 +63,7 @@ function boot({mobile = false, reduced = false, effects = false, saveData = fals
   };
   window.ResizeObserver = class { observe() {} disconnect() {} };
   const context = dom.getInternalVMContext();
+  document.getElementById('effectsStyles').media = 'all';
   if (effects) {
     const style = document.createElement('style');
     style.textContent = Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link =>
@@ -69,11 +71,26 @@ function boot({mobile = false, reduced = false, effects = false, saveData = fals
     document.head.append(style);
     window.HTMLCanvasElement.prototype.getContext = () => null;
   }
-  for (const script of document.querySelectorAll('script[src]')) {
-    const file = localAssetPath(script.getAttribute('src'));
-    if (file === 'assets/effects.js' && !effects) continue;
+  function execute(script) {
+    const url = new URL(script.src, document.baseURI);
+    assert.equal(url.origin, window.location.origin);
+    const file = decodeURIComponent(url.pathname.slice(1));
+    if (file === 'assets/effects.js' && !effects) return;
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
   }
+  // Supply local responses for classic scripts inserted by the gallery loader.
+  const append = document.head.append.bind(document.head);
+  document.head.append = (...nodes) => {
+    append(...nodes);
+    for (const node of nodes) if (node.tagName === 'SCRIPT' && node.src) {
+      if (rejectScript(new URL(node.src))) node.dispatchEvent(new window.Event('error'));
+      else {
+        execute(node);
+        node.dispatchEvent(new window.Event('load'));
+      }
+    }
+  };
+  for (const script of document.querySelectorAll('script[src]')) execute(script);
   const evaluate = code => vm.runInContext(code, context);
   document.dispatchEvent(new window.Event('DOMContentLoaded'));
   const tick = () => {
@@ -91,6 +108,27 @@ function boot({mobile = false, reduced = false, effects = false, saveData = fals
 require('./aigc-journal.cjs')(boot, root);
 
 require('./motion-screening.cjs')(boot, root);
+
+test('a gallery retries a missing dependency and can resume in order after a persistent failure', () => {
+  const attempts = [];
+  const app = boot({page:'motion', rejectScript(url) {
+    if (!url.pathname.endsWith('/portfolio-data.js')) return false;
+    attempts.push(url.searchParams.get('retry'));
+    return attempts.length <= 2;
+  }});
+  const notice = app.document.getElementById('galleryRetry');
+  assert.deepEqual(attempts, [null,'1']);
+  assert.equal(notice.hidden, false);
+  assert.ok(app.document.querySelector('.sr-opening [data-opening-art]'));
+  assert.equal(app.document.querySelector('.sr-entry'), null);
+  notice.querySelector('button').click();
+  assert.deepEqual(attempts, [null,'1','2']);
+  assert.ok(notice.hidden);
+  assert.equal(app.document.querySelectorAll('.sr-entry').length,11);
+  assert.equal(app.document.querySelectorAll('script[src*="media-info.js"]').length, 1);
+  assert.equal(app.document.querySelectorAll('script[src*="portfolio.js"]').length, 1);
+  app.dom.window.close();
+});
 
 test('all project entries render on their own pages, with posters and no initial video elements', () => {
   for (const [page, count] of [['keyboards', 6], ['aigc', 7]]) {
@@ -196,11 +234,15 @@ test('the gallery below the poster plays only the visible selected film', () => 
   const {document} = app;
   const slides = document.querySelectorAll('.hm-slide');
   const first = slides[0].querySelector('video'), third = slides[2].querySelector('video');
+  assert.equal(document.querySelector('video[src]'), null);
   app.visible(first, true);
   app.visible(third, true);
+  assert.equal(first.getAttribute('src'), 'media/motion/screening/home-mouse.mp4');
+  assert.equal(third.getAttribute('src'), null);
   assert.equal(first.paused, false);
   assert.equal(third.paused, true);
   document.querySelector('.hm-card[data-preview="2"]').focus();
+  assert.equal(third.getAttribute('src'), 'media/motion/screening/home-mower.mp4');
   assert.equal(first.paused, true);
   assert.equal(third.paused, false);
   assert.equal(document.querySelector('.hm-slide.active'), slides[2]);
@@ -268,7 +310,7 @@ test('the static homepage ships its showreel, local artwork and collection links
   assert.deepEqual(Array.from(document.querySelectorAll('.chapter-cta'), a => a.getAttribute('href')),
     ['keyboards.html', 'aigc.html', 'motion.html', 'nothing.html']);
   for (const element of document.querySelectorAll('img,video,script[src],link[href],a[href]')) {
-    for (const attr of ['src', 'poster', 'href']) {
+    for (const attr of ['src', 'data-src', 'poster', 'href']) {
       const value = element.getAttribute(attr);
       if (!value) continue;
       const url = new URL(value, document.baseURI);
@@ -285,6 +327,30 @@ test('the static homepage ships its showreel, local artwork and collection links
     assert.ok(styles.parse(fs.readFileSync(path.join(root, file), 'utf8')).cssRules.length > 0);
   }
   app.dom.window.close();
+});
+
+test('published HTML and rendered galleries use canonical routes, preserving fragments and the iframe version', () => {
+  const next = {keyboards:'/aigc', aigc:'/motion', motion:'/nothing'};
+  for (const page of ['home', 'keyboards', 'aigc', 'motion', 'nothing']) {
+    const app = boot({page, published:true});
+    try {
+      const d = app.document;
+      for (const element of d.querySelectorAll('a[href],iframe[src]')) {
+        const url = new URL(element.href || element.src, d.baseURI);
+        if (url.origin === app.window.location.origin) assert.doesNotMatch(url.pathname, /\.html$/, url.href);
+      }
+      const nav = Array.from(d.querySelectorAll('header nav a'), a => a.getAttribute('href')).filter(href => !href.startsWith('#'));
+      assert.deepEqual(nav, [...(page === 'home' ? [] : ['/']), '/keyboards', '/aigc', '/motion', '/nothing']);
+      if (next[page]) assert.equal(d.querySelector('.kb-next,.cj-next,.sr-next').getAttribute('href'), next[page]);
+      if (page === 'nothing') assert.match(d.querySelector('iframe').getAttribute('src'), /^\/media\/nothing\/NOTHING-Phone-2-Pro\?v=[\da-f]+$/);
+      if (page === 'home') {
+        assert.equal(d.querySelector('.work-card[href^="/motion"]').getAttribute('href'), '/motion#film-30');
+        assert.equal(d.querySelector('.study-still').getAttribute('href'), '/nothing#s08');
+        assert.match(d.querySelector('a[href*="zcool.com.cn/work/"]').href, /\.html$/);
+        for (const link of d.querySelectorAll('[data-prism-link]')) assert.equal(link.pathname, '/' + link.dataset.prismLink);
+      }
+    } finally { app.window.close(); }
+  }
 });
 
 test('homepage totals and selected works match the archives and their actual destinations', () => {
@@ -351,7 +417,10 @@ test('homepage totals and selected works match the archives and their actual des
     } else {
       const work = works.find(w => w.id === Number(target.dataset.film));
       assert.equal(title,work.title);
-      assert.ok(Array.from(work.images,decodeURIComponent).includes(src));
+      const clip = card.querySelector('video');
+      assert.equal(clip.dataset.src,'media/motion/screening/home-tourbox.mp4');
+      assert.equal(clip.poster,target.querySelector('.sr-poster').src);
+      assert.equal(work.cover,'media/motion/tourbox-product-film.mp4');
       assert.ok(meta.includes(target.querySelector('.sr-entry-foot').textContent.split('/')[0].trim()));
     }
   }

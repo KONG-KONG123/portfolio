@@ -118,8 +118,8 @@ def build(films):
 
 
 def build_ambient(films):
-    # The opening changes every five seconds. Match its original in-points exactly.
     clips = [(films[37][0], 5.5, 5.25, "home-mower"), (films[30][0], 0, 5.25, "home-tourbox"),
+             (ROOT / "作品集文件/ai视频/鼠标动画.mp4", 0, 5.25, "home-mouse"),
              (OUT / "showreel.mp4", 0, REEL_SECONDS, "ambient-reel")]
     for source, start, duration, name in clips:
         ff(["-ss", start, "-i", source, "-t", duration, "-map", "0:v:0", "-an", "-sn",
