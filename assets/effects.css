@@ -44,6 +44,7 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  overflow: visible;
   line-height: 0;
   touch-action: none !important;
   user-select: none;
@@ -60,6 +61,27 @@
 #eyeTracker:focus-visible:not([data-pointer-focus]) .eye-body { stroke: #ddd; stroke-width: 2.4; }
 #eyeTracker.is-dragging { cursor: grabbing !important; }
 #eyeTracker.is-dragging .eye-body { fill: #353535; }
+
+#eyeTracker .eye-hint {
+  --hint-fill: #28292b;
+  position: absolute; right: 8%; bottom: calc(94% + 5px);
+  width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
+  padding: 6px 11px; border: 1px solid #454547; border-radius: 14px;
+  background: var(--hint-fill); color: #eeece7; box-shadow: 0 2px 8px #0003;
+  font: 500 12px/1.25 system-ui, sans-serif; letter-spacing: 0; text-transform: none;
+  pointer-events: none; opacity: 0; transform: translateY(3px);
+  transition: opacity 160ms ease, transform 180ms ease;
+}
+#eyeTracker .eye-hint::after {
+  content: ''; position: absolute; right: 18px; top: 100%; width: 6px; height: 6px;
+  background: var(--hint-fill); border: solid #454547; border-width: 0 1px 1px 0;
+  transform: translateY(-3px) rotate(45deg);
+}
+#eyeTracker .eye-hint.from-left { left: 8%; right: auto; }
+#eyeTracker .eye-hint.from-left::after { left: 18px; right: auto; }
+#eyeTracker .eye-hint.below { top: calc(94% + 5px); bottom: auto; transform: translateY(-3px); }
+#eyeTracker .eye-hint.below::after { top: auto; bottom: 100%; transform: translateY(3px) rotate(225deg); }
+#eyeTracker .eye-hint.is-visible { opacity: 1; transform: none; }
 
 #eyeContacts { position: fixed !important; inset: 0; z-index: 181; pointer-events: none; }
 #eyeContacts [data-eye-contact] {
@@ -95,6 +117,7 @@
   #pageLoader .loader-content::before { animation: none !important; }
   #eyeContacts [data-eye-contact] { animation: none; }
   #eyeContacts img { transition: none; }
+  #eyeTracker .eye-hint { transition: none; }
 }
 
 .studio-contact-overlay {display:none}

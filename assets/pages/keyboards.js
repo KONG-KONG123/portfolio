@@ -12,18 +12,26 @@
   const hero = base + '双8k-10000_(0-00-00-00).webp';
   const portrait = base + '主图白正0000_(0-00-00-00).webp';
   const details = [
-    ['SWITCH', '轴体', '轴体展示0011_(0-00-00-00).webp'],
-    ['KEYCAP', '透明键帽', '透明键帽斜角0001_(0-00-00-00).webp'],
-    ['PROCESSOR', '控制芯片', '芯片20000_(0-00-00-00).webp'],
-    ['MAGNETIC', '磁轴', '磁轴hei0000_(0-00-00-00).webp'],
-    ['KICKSTAND', '脚撑', '脚撑0000_(0-00-00-00) 2.webp'],
-    ['STRUCTURE', '空心结构', '空心结构_0000_(0-00-00-00).webp']
+    {label:'Gift Box', title:'礼盒海报', file:'促销海报0000_(0-00-00-00).webp', ratio:1.7, focus:'68% 50%'},
+    {label:'Mode Selector', title:'三模控制区', file:'三模0000_(0-00-00-00).webp', ratio:1.04, focus:'50% 75%'},
+    {label:'Switch Study', title:'轴体拆解', file:'预热拆解轴体0007_(0-00-00-00)2.webp', ratio:.92, focus:'50% 52%'},
+    {label:'Daylight Desk', title:'户外桌面', file:'户外场景0001_(0-00-00-00).webp', ratio:1.76, focus:'50% 50%'},
+    {label:'Artisan Keycaps', title:'角色键帽', file:'场景0001_(0-00-00-00).webp', ratio:1.7, focus:'52% 55%'},
+    {label:'Night Desk', title:'夜间工作台', file:'国内预热二_50000_(0-00-00-03).webp', ratio:.78, focus:'50% 68%'}
   ];
   const abilities = [['产品主视觉', 'Key Visual'], ['CMF 材质', 'Material'], ['结构爆炸', 'Exploded View'], ['场景电商', 'Commerce Scenes']];
   const number = n => String(n).padStart(2, '0');
   const renderCount = w => w.images.filter(src => !isVideo(src)).length;
   const sectionLabel = (number, name) => `<p class="kb-kicker"><span>${number}</span> / ${name}</p>`;
   const imageURL = src => decodeURIComponent(src).split('/').map(encodeURIComponent).join('/');
+
+  function detailFrame({label, title, file, ratio, focus}, index) {
+    const src = base + file;
+    const sizes = `auto, (max-width: 680px) ${Math.ceil(ratio * 48)}vw, (max-width: 1048px) ${Math.ceil(ratio * 220)}px, (max-width: 2095px) ${Math.ceil(ratio * 21)}vw, ${Math.ceil(ratio * 440)}px`;
+    return `<button type="button" data-detail="${index}" style="--frame-ratio:${ratio};--frame-focus:${focus}" aria-label="查看${title}大图">
+      <span class="kb-film-image"><img loading="lazy" decoding="async" src="${imageURL(src)}"${screenAttrs(src, sizes)}${mediaDimensions(src)} alt=""></span>
+      <span class="kb-film-caption"><span>${number(index + 1)} / ${label}</span>${title}</span></button>`;
+  }
 
   function project(work, index, total) {
     const featured = index === 0, no = number(index + 1), count = renderCount(work);
@@ -61,9 +69,9 @@
         <div class="kb-filters" role="group" aria-label="筛选索引作品">${['All','Client','Personal'].map((f,i) => `<button type="button" data-filter="${f}" aria-pressed="${i === 0}">${f}</button>`).join('')}</div></div>
         <div class="kb-grid">${projects.slice(1).map((w,i) => project(w,i+1,projects.length)).join('')}</div>
       </section></div>
-      <section class="kb-details"><div class="kb-width"><div class="kb-heading"><h2>Details Matter</h2>
+      <section class="kb-details" id="kb-details" aria-labelledby="kb-details-title"><div class="kb-width"><div class="kb-heading"><h2 id="kb-details-title">Details Matter</h2>
         <div class="kb-controls">${[-1,1].map(dir => `<button type="button" data-step="${dir}" aria-controls="kb-film" aria-label="${dir < 0 ? '上一组细节' : '下一组细节'}" title="${dir < 0 ? '上一组细节' : '下一组细节'}"><span aria-hidden="true">${dir < 0 ? '←' : '→'}</span></button>`).join('')}</div></div>
-        <div class="kb-film" id="kb-film">${details.map(([label,title,file],i) => `<button type="button" data-detail="${i}" aria-label="查看${title}大图"><span class="kb-film-image"><img loading="lazy" decoding="async" src="${imageURL(base + file)}"${screenAttrs(base + file,'auto, (max-width: 680px) 60vw, 22vw')}${mediaDimensions(base + file)} alt=""></span><span class="kb-film-caption"><span>${number(i+1)} / ${label}</span>${title}</span></button>`).join('')}</div></div></section>
+        <div class="kb-film" id="kb-film">${details.map(detailFrame).join('')}</div></div></section>
       <a class="kb-next" href="${PortfolioRuntime.pageHref('aigc')}"><img src="${thumbnailFor(aigcHero.cover)}" alt="" loading="lazy" decoding="async"><span class="kb-next-inner kb-width"><span class="kb-kicker">Next Chapter / 02</span><strong>AIGC</strong><span class="kb-next-arrow" aria-hidden="true">↗</span></span></a>
     </div>`;
   }
@@ -83,8 +91,11 @@
       next.disabled = film.scrollLeft >= film.scrollWidth - film.clientWidth - 1;
     };
     for (const control of [prev,next]) control.onclick = () => {
-      const stride = film.children[1].offsetLeft - film.children[0].offsetLeft;
-      film.scrollBy({left:Number(control.dataset.step) * stride, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+      const offsets = Array.from(film.children, card => card.offsetLeft - film.firstElementChild.offsetLeft);
+      const left = control === next
+        ? offsets.find(offset => offset > film.scrollLeft + 1) ?? film.scrollWidth
+        : offsets.reverse().find(offset => offset < film.scrollLeft - 1) ?? 0;
+      film.scrollTo({left, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
     };
     film.addEventListener('scroll', sync, {passive:true});
     new ResizeObserver(sync).observe(film);
@@ -92,7 +103,7 @@
     film.addEventListener('click', e => {
       const button = e.target.closest('[data-detail]');
       if (!button) return;
-      currentGallery = details.map(([, ,file]) => base + file);
+      currentGallery = details.map(detail => base + detail.file);
       openLightboxBySrc(currentGallery[Number(button.dataset.detail)]);
     });
     const headerObserver = new IntersectionObserver(([entry]) => {

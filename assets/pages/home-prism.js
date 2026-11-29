@@ -548,6 +548,24 @@
         vec2 radialPull = (uv - u_mouse) * (-0.085 * dome * glassMask);
         vec2 offset = radialPull + vec2(rib * fluteAmt, 0.0);
 
+        // Trace the rounded perimeter through clear glass. The fluted face
+        // above supplies the same texture coordinates everywhere inside it.
+        float bevelPx = clamp(u_radius * u_res.y * 0.03, 2.5, 6.0);
+        float edgePx = (u_radius - dist) * u_res.y;
+        float edgeLight = 0.0;
+        if (edgePx < bevelPx && edgePx > -0.85) {
+          float curve = 1.0 - smoothstep(0.0, bevelPx, edgePx);
+          float coverage = smoothstep(-0.85, 0.15, edgePx);
+          vec2 radial = p / max(dist, 0.00001);
+          float angle = 1.3 * curve;
+          vec3 normal = vec3(radial * sin(angle), cos(angle));
+          vec3 ray = refract(vec3(0.0, 0.0, -1.0), normal, 1.0 / 1.49);
+          offset += ray.xy / -ray.z * (1.6 * bevelPx * coverage) / u_res;
+          float light = dot(radial, vec2(-0.6, -0.8));
+          float glint = 0.065 + 0.65 * pow(max(light, 0.0), 3.0) + 0.30 * pow(max(-light, 0.0), 4.0);
+          edgeLight = coverage * curve * curve * (glint + u_resizing * 0.25);
+        }
+
         float disp = glassMask * (0.0007 + velMag * 0.0006) * (0.4 + 0.6 * (1.0 - dome));
         float r = texture2D(u_tex, clamp(uv + offset + vec2(disp, 0.0), 0.001, 0.999)).r;
         float g = texture2D(u_tex, clamp(uv + offset, 0.001, 0.999)).g;
@@ -559,11 +577,9 @@
         float dirLight = clamp((-p.x - p.y) / max(u_radius, 0.001) * 0.5 + 0.5, 0.0, 1.0);
         float glassVolume = innerBevel * (0.04 + 0.09 * dirLight) + glassMask * 0.022;
 
-        float rimDist = abs(dist - u_radius);
-        float rimLine = (1.0 - smoothstep(0.0004, 0.0026, rimDist)) * (0.38 + 0.42 * dirLight + u_resizing * 0.35);
         float outerGuide = (1.0 - smoothstep(0.0, 0.0018, abs(dist - (u_radius + 0.014)))) * u_resizing * 0.28;
 
-        col += vec3(ridgeSpec + glassVolume + rimLine + outerGuide);
+        col += vec3(ridgeSpec + glassVolume + outerGuide) + vec3(0.96, 0.985, 1.0) * edgeLight;
         gl_FragColor = vec4(col, 1.0);
       }
     `;
@@ -608,7 +624,7 @@
     };
   }
 
-  function flatLens(ctx, side) {
+  function flatLens(ctx, snapshot, side) {
     const scale = lens.width / side;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, side, side);
@@ -636,11 +652,43 @@
     edge.addColorStop(1, 'rgba(255,255,255,.16)');
     ctx.fillStyle = edge;
     ctx.fillRect(0, 0, side, side);
+
+    // Refract the existing flutes into the same narrow edge on 2D canvases.
+    const bevel = Math.min(r, clamp(r * .03, 2.5, 6));
+    const buffer = snapshot.canvas;
+    if (buffer.width !== lens.width || buffer.height !== lens.height) {
+      buffer.width = lens.width; buffer.height = lens.height;
+    }
+    snapshot.globalCompositeOperation = 'copy';
+    snapshot.drawImage(lens, 0, 0);
+    const steps = Math.max(1, Math.ceil(bevel * scale));
+    for (let i = 0; i < steps; i++) {
+      const t = (i + .5) / steps;
+      const angle = 1.3 * t * t * (3 - 2 * t);
+      const travel = 1.6 * bevel * Math.tan(angle - Math.asin(Math.sin(angle) / 1.49));
+      const outer = r - bevel + bevel * (i + 1) / steps;
+      const inner = Math.max(0, outer - bevel / steps - .35 / scale);
+      const sampleRadius = Math.max(.01, outer - travel);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(mid, mid, outer, 0, Math.PI * 2);
+      ctx.moveTo(mid + inner, mid);
+      ctx.arc(mid, mid, inner, 0, Math.PI * 2, true);
+      ctx.clip('evenodd');
+      ctx.drawImage(buffer, (mid-sampleRadius)*scale, (mid-sampleRadius)*scale,
+        2*sampleRadius*scale, 2*sampleRadius*scale, mid-outer, mid-outer, 2*outer, 2*outer);
+      ctx.restore();
+    }
     ctx.restore();
+    const glint = ctx.createLinearGradient(mid-r*.6, mid-r*.8, mid+r*.6, mid+r*.8);
+    glint.addColorStop(0, resizing ? '#eef4f6' : 'rgba(242,247,249,.74)');
+    glint.addColorStop(.42, 'rgba(230,237,240,.10)');
+    glint.addColorStop(.65, 'rgba(230,237,240,.065)');
+    glint.addColorStop(1, 'rgba(238,243,246,.37)');
     ctx.beginPath();
     ctx.arc(mid, mid, r, 0, Math.PI * 2);
-    ctx.strokeStyle = resizing ? '#eee' : 'rgba(235,235,237,.76)';
-    ctx.lineWidth = Math.max(1, H * .0025);
+    ctx.strokeStyle = glint;
+    ctx.lineWidth = Math.max(1, bevel * .30);
     ctx.stroke();
   }
 
@@ -650,7 +698,8 @@
     lens.replaceWith(next);
     lens = next;
     const ctx = lens.getContext('2d');
-    drawGlass = ctx ? side => flatLens(ctx, side) : null;
+    const snapshot = document.createElement('canvas').getContext('2d');
+    drawGlass = ctx && snapshot ? side => flatLens(ctx, snapshot, side) : null;
     dirty = true;
     requestPaint();
   }

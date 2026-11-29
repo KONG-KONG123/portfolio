@@ -600,7 +600,8 @@ test('keyboard editorial page uses real metadata, local art, reversible filters 
     const original = document.querySelector('#lightbox img').getAttribute('src');
     assert.equal(src, original);
     assert.equal(button.querySelector('img').getAttribute('loading'), 'lazy');
-    assert.equal((await require('@napi-rs/canvas').loadImage(path.join(root,src))).width, 1920);
+    const image = await require('@napi-rs/canvas').loadImage(path.join(root,src));
+    assert.equal(Math.max(image.width, image.height), 1920);
     assert.ok(fs.existsSync(path.join(root,original)));
     assert.equal(document.querySelector('.lightbox-count').textContent,`${i+1} / 6`);
     app.key('Escape');

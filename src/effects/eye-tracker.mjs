@@ -2,6 +2,7 @@
 import {createEyeContacts} from './eye-contacts.mjs';
 
 const STORAGE_KEY = 'portfolio-eye-position-v1';
+const HINT_KEY = 'portfolio-eye-invitation-v1';
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
 export function startEyeTracker(element, win = window) {
@@ -10,6 +11,14 @@ export function startEyeTracker(element, win = window) {
   const eyes = [...element.querySelectorAll('[data-eye]')];
   const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
   const contacts = createEyeContacts(element, win);
+  const loader = doc.getElementById('pageLoader');
+  const hint = doc.createElement('span');
+  hint.className = 'eye-hint';
+  hint.lang = 'en';
+  hint.setAttribute('aria-hidden', 'true');
+  const nativeTitle = element.getAttribute('title');
+  element.removeAttribute('title');
+  element.append(hint);
   const listeners = [];
   const on = (target, type, fn, options) => {
     target?.addEventListener(type, fn, options);
@@ -18,6 +27,8 @@ export function startEyeTracker(element, win = window) {
   let position = null, bounds, x = 0, y = 0, size = 100, drag = null;
   let raf = 0, blinkTimer = 0, last = 0, blinkStart = null, disposed = false;
   let lastTap = null, ignoreDoubleClickUntil = 0;
+  let hintTimer = 0, invited = false;
+  try { invited = win.sessionStorage.getItem(HINT_KEY) === '1'; } catch {}
   const gaze = {x:0, y:0, vx:0, vy:0, tx:0, ty:0};
   try {
     const saved = JSON.parse(win.localStorage.getItem(STORAGE_KEY));
@@ -34,12 +45,41 @@ export function startEyeTracker(element, win = window) {
     try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(position)); } catch {}
   }
 
+  function rememberInvitation() {
+    if (invited) return;
+    invited = true;
+    try { win.sessionStorage.setItem(HINT_KEY, '1'); } catch {}
+  }
+
+  function hideHint() {
+    win.clearTimeout(hintTimer);
+    hint.classList.remove('is-visible');
+  }
+
+  function showHint(input, brief = false) {
+    if (doc.hidden || drag || (loader && !loader.hidden) || element.getAttribute('aria-expanded') === 'true' ||
+        doc.querySelector('[role="dialog"].open, .studio-contact-overlay.open')) return;
+    hint.textContent = input === 'touch' ? 'Tap twice to say hi' : input === 'keyboard' ? 'Press Enter to say hi' : 'Double-click to say hi';
+    hint.classList.add('is-visible');
+    rememberInvitation();
+    win.clearTimeout(hintTimer);
+    if (brief) hintTimer = win.setTimeout(hideHint, 3200);
+  }
+
+  function toggleContacts(keyboard = false) {
+    rememberInvitation();
+    hideHint();
+    contacts.toggle(keyboard);
+  }
+
   function place(nextX, nextY) {
     x = clamp(nextX, bounds.left, bounds.right);
     y = clamp(nextY, bounds.top, bounds.bottom);
     element.style.left = `${x}px`;
     element.style.top = `${y}px`;
     element.style.right = element.style.bottom = 'auto';
+    hint.classList.toggle('from-left', x < (bounds.left + bounds.right) / 2);
+    hint.classList.toggle('below', y - bounds.top < 42);
     contacts.place({x, y, size, bounds});
   }
 
@@ -86,7 +126,10 @@ export function startEyeTracker(element, win = window) {
 
   function scheduleBlink() {
     win.clearTimeout(blinkTimer);
-    if (!disposed && !doc.hidden && !motion.matches) blinkTimer = win.setTimeout(blink, 2600 + Math.random() * 3200);
+    if (!disposed && !doc.hidden && !motion.matches) blinkTimer = win.setTimeout(() => {
+      blink();
+      if (!invited) showHint(win.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', true);
+    }, 2600 + Math.random() * 3200);
   }
 
   function blink() {
@@ -150,10 +193,13 @@ export function startEyeTracker(element, win = window) {
     if (event?.type === 'pointerup' && !moved && pointerType === 'touch') {
       const now = win.performance.now();
       if (lastTap && now - lastTap.time < 360 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 24) {
-        contacts.toggle();
+        toggleContacts();
         lastTap = null;
         ignoreDoubleClickUntil = now + 500;
-      } else lastTap = {time:now, x:event.clientX, y:event.clientY};
+      } else {
+        lastTap = {time:now, x:event.clientX, y:event.clientY};
+        showHint('touch', true);
+      }
     } else lastTap = null;
   }
 
@@ -167,6 +213,7 @@ export function startEyeTracker(element, win = window) {
   }
 
   function visibility() {
+    hideHint();
     contacts.close();
     win.cancelAnimationFrame(raf);
     win.clearTimeout(blinkTimer);
@@ -181,14 +228,19 @@ export function startEyeTracker(element, win = window) {
     // Keep the control inside the active focus trap, including nested lightboxes.
     const top = [...doc.querySelectorAll('[role="dialog"].open')].find(node => !node.inert);
     const host = top || doc.body;
-    if (element.parentElement !== host) host.append(element);
+    if (element.parentElement !== host) { hideHint(); host.append(element); }
     element.inert = false;
     contacts.moveTo(host);
     endDrag();
   }
 
+  on(element, 'pointerenter', event => { if (event.pointerType !== 'touch') showHint('mouse'); });
+  on(element, 'pointerleave', event => { if (event.pointerType !== 'touch') hideHint(); });
+  on(element, 'focus', () => { if (!element.hasAttribute('data-pointer-focus')) showHint('keyboard'); });
+  on(element, 'blur', hideHint);
   on(element, 'pointerdown', event => {
     if (event.button !== 0 || event.isPrimary === false || drag) return;
+    hideHint();
     element.setAttribute('data-pointer-focus', '');
     drag = {id:event.pointerId, pointerType:event.pointerType, startX:event.clientX, startY:event.clientY, offsetX:event.clientX - x, offsetY:event.clientY - y, moved:false};
     element.setPointerCapture?.(event.pointerId);
@@ -215,18 +267,19 @@ export function startEyeTracker(element, win = window) {
   on(element, 'dblclick', event => {
     event.preventDefault();
     event.stopPropagation();
-    if (win.performance.now() >= ignoreDoubleClickUntil) contacts.toggle();
+    if (win.performance.now() >= ignoreDoubleClickUntil) toggleContacts();
   });
   on(element, 'click', event => {
     event.stopPropagation();
-    if (event.detail === 0) contacts.toggle(true);
+    if (event.detail === 0) toggleContacts(true);
     else blink();
   });
   on(doc, 'keydown', () => element.removeAttribute('data-pointer-focus'), true);
   on(element, 'keydown', event => {
     const delta = event.shiftKey ? 40 : 10;
     const moves = {ArrowLeft:[-delta, 0], ArrowRight:[delta, 0], ArrowUp:[0, -delta], ArrowDown:[0, delta]};
-    if (event.key === 'Enter' || event.key === ' ') contacts.toggle(true);
+    if (event.key === 'Enter' || event.key === ' ') toggleContacts(true);
+    else if (event.key === 'Escape' && hint.classList.contains('is-visible')) hideHint();
     else if (event.key === 'Home') reset();
     else if (moves[event.key]) { const [dx, dy] = moves[event.key]; place(x + dx, y + dy); remember(); }
     else return;
@@ -272,6 +325,9 @@ export function startEyeTracker(element, win = window) {
   scheduleBlink();
   return () => {
     disposed = true;
+    hideHint();
+    hint.remove();
+    if (nativeTitle !== null) element.setAttribute('title', nativeTitle);
     contacts.destroy();
     endDrag();
     listeners.forEach(remove => remove());

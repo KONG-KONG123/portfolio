@@ -87,6 +87,36 @@ test('eye follows the pointer, then stops its animation loop; hidden/reduced sta
   stop(); f.dom.window.close();
 });
 
+test('the eye introduces itself once after loading and adapts the hint to the input', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
+  const hint = f.eye.querySelector('.eye-hint');
+  const visible = () => hint.classList.contains('is-visible');
+  f.loader.hidden = false;
+  f.tick(6000);
+  assert.equal(visible(), false);
+  f.tick(200);
+  f.loader.hidden = true;
+  f.tick(6000);
+  assert.equal(visible(), true);
+  assert.match(hint.textContent, /Double-click/);
+  f.tick(3300);
+  assert.equal(visible(), false);
+  f.tick(6000);
+  assert.equal(visible(), false);
+  f.eye.focus();
+  assert.match(hint.textContent, /Enter/);
+  f.press('Escape');
+  assert.equal(visible(), false);
+  const p = f.pos();
+  for (const type of ['pointerdown','pointerup']) f.pointer(f.eye, type, p.x + 20, p.y + 20, {pointerType:'touch'});
+  assert.match(hint.textContent, /Tap twice/);
+  assert.equal(visible(), true);
+  f.hidden(true);
+  assert.equal(visible(), false);
+  stop(); f.dom.window.close();
+});
+
 test('mouse/touch dragging clamps to viewport, persists position, and supports reset/keyboard', async () => {
   const {startEyeTracker} = await source('eye-tracker');
   const f = fixture(), stop = startEyeTracker(f.eye, f.win);
