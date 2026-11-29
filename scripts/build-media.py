@@ -51,7 +51,7 @@ def sync_static_sources(metadata):
             page.write_bytes(after.encode("utf-8"))
 
 
-def build_screens(metadata):
+def build_screens(metadata, screen_sources):
     SCREENS.mkdir(parents=True, exist_ok=True)
     for src in WIDE:
         if src not in metadata:
@@ -62,7 +62,9 @@ def build_screens(metadata):
     def build(item):
         src, info = item
         path = ROOT / src
-        if path.suffix.lower() != ".webp" or info["width"] < 640:
+        if src not in screen_sources or path.suffix.lower() != ".webp" or info["width"] < 640:
+            info.pop("screen", None)
+            info.pop("wide", None)
             return
         key = hashlib.sha256(recipe + path.read_bytes()).hexdigest()[:12]
         for width in display_widths(info["width"], src in WIDE):
@@ -103,12 +105,23 @@ def main():
     works = read_data(html, "works")
     poster_times = {unquote(work["cover"]):work.get("posterTime", 2) for work in works}
     poster_overrides = {unquote(work["cover"]):unquote(work["poster"]) for work in works if work.get("poster")}
+    screen_sources = set(WIDE)
+    for work in works:
+        covers = [work.get("cover"), work.get("detailCover"), work.get("poster")]
+        screen_sources.update(unquote(src) for src in covers if src)
+        if work["category"] != "Motion":
+            screen_sources.update(unquote(src) for src in work.get("images", []))
+        elif Path(work["cover"]).suffix.lower() == ".webp":
+            # The screening room uses the project's cover for its full film.
+            film = next((src for src in work.get("images", []) if src.lower().endswith(".mp4")), None)
+            if film:
+                poster_overrides[unquote(film)] = unquote(work.get("poster") or work["cover"])
     target = ROOT / "assets" / "media-info.js"
     previous = {}
     if target.exists():
         previous = json.loads(target.read_text(encoding="utf-8").split("window.PORTFOLIO_MEDIA=", 1)[1].strip().removesuffix(";"))
     if "--screens-only" in sys.argv:
-        build_screens(previous)
+        build_screens(previous, screen_sources)
         write_metadata(target, previous)
         return
     sources = set()
@@ -156,7 +169,7 @@ def main():
             with Image.open(path) as image:
                 metadata[src] = {"width":image.width, "height":image.height}
     target.parent.mkdir(exist_ok=True)
-    build_screens(metadata)
+    build_screens(metadata, screen_sources)
     write_metadata(target, metadata)
     videos = [entry for entry in metadata.values() if "poster" in entry]
     print(json.dumps({"assets":len(metadata), "posters":len(videos),

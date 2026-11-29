@@ -44,6 +44,23 @@ try {
             if (-not $usingStaged) { Invoke-Git @('add', '--update', '--', '.') }
             $tree = Invoke-Git @('write-tree')
 
+            # A path may already be staged when ignore rules are added. Check both
+            # the local rules and the ones selected for this release before export.
+            $ignoreArgs = @()
+            if (Test-Path -LiteralPath '.gitignore' -PathType Leaf) { $ignoreArgs += '--exclude-from=.gitignore' }
+            if (Invoke-Git @('ls-files', '--', '.gitignore')) {
+                $rulesPrefix = $runDir.Replace('\', '/') + '/'
+                Invoke-Git @('checkout-index', "--prefix=$rulesPrefix", '--', '.gitignore')
+                $ignoreArgs += "--exclude-from=${rulesPrefix}.gitignore"
+            }
+            if ($ignoreArgs.Count) {
+                $excluded = @(Invoke-Git (@('ls-files', '--cached', '--ignored') + $ignoreArgs))
+                if ($excluded.Count) {
+                    $examples = ($excluded | Select-Object -First 5) -join [Environment]::NewLine
+                    throw ("Release contains {0} locally excluded file(s). Review the Git index before publishing.`n{1}" -f $excluded.Count, $examples)
+                }
+            }
+
             $tooLarge = Invoke-Git @('ls-tree', '-r', '-l', $tree) | Where-Object {
                 $_ -match '^\d+ blob [0-9a-f]+\s+(\d+)\t' -and [long]$Matches[1] -gt 25MB
             }

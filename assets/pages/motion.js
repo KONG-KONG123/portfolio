@@ -13,7 +13,7 @@ window.PortfolioPage = (() => {
   const symbol = name => `<img class="sr-icon" src="assets/icons/screening/${name}.svg" width="20" height="20" alt="" aria-hidden="true">`;
   const films = new Map(works.filter(w => w.category === 'Motion').map(w => {
     const src = [w.cover, ...w.images].find(p => /\.mp4$/i.test(p));
-    const poster = w.id === 24 ? base+'laptop-ai.webp' : w.poster || window.PORTFOLIO_MEDIA[PortfolioRuntime.mediaKey(w.cover)]?.poster || w.cover;
+    const poster = w.poster || window.PORTFOLIO_MEDIA[PortfolioRuntime.mediaKey(w.cover)]?.poster || w.cover;
     return [w.id, {...w, src, poster, en:names[w.id], duration:window.MotionMedia.durations[w.id], preview:base+`film-${w.id}.mp4`}];
   }));
   const order = [37, ...groups.flatMap(g => g.ids)];

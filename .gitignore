@@ -3,3 +3,25 @@ awesome-design-md-main/
 *.baiduyun.uploading.cfg
 node_modules/
 .test-artifacts/
+
+# Browser test data, local permission exports and Baidu Sync conflicts
+/.edge-profile/
+/.git-acl-backup.txt
+/cdp-tabs.json
+/备注/
+*_冲突文件_*
+
+# Screenshots made by local layout checks at the repository root
+/_hero-*.png
+/_enhanced-*.png
+/mobile-*.png
+/*-check*.png
+/carousel-gradient-fix.png
+
+# Retired source videos kept in the local archive
+/功夫AI视频 0实拍 0渲染 割草机TVC_720p.mp4
+/作品集文件/标准_生成视频_[45].mp4
+/作品集文件/a02ebb187f5839dbffd816578b0fc771_raw.mp4
+/作品集文件/ai视频/人体工学椅动画.mp4
+/作品集文件/ai视频/除草机动画.mp4
+/作品集文件/ai视频/鼠标动画二.mp4

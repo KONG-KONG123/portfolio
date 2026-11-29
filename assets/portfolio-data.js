@@ -754,7 +754,7 @@
       },
       {
             "id": 24,
-            "posterTime": 5,
+            "poster": "media/motion/screening/laptop-ai.webp",
             "title": "笔记本 AI 动画",
             "category": "Motion",
             "type": "AI 产品动画",

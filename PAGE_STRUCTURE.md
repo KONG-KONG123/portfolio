@@ -55,7 +55,7 @@ and wire up its controls after the shared app has initialized.
 
 The Process plates are examples from the published mouse study, not original
 production prompts or screenshots. There are no third-party font or video
-requests. The cover uses a 960px WebP derivative of the lunar mouse. The
+requests. The cover uses responsive WebP images of the lunar mouse. The
 contents previews are at most 192 CSS pixels wide and use the full composition
 of their source image. Editorial plates use a 768px proof or the full original
 according to their rendered width and screen density. Neither the proof nor

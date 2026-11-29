@@ -140,6 +140,12 @@ test('all project entries render on their own pages, with posters and no initial
 });
 
 test('every gallery image has dimensions and local media exists', () => {
+  function checkImageFiles(image) {
+    const candidates = (image.getAttribute('srcset') || '').split(',').map(entry => entry.trim().split(/\s+/)[0]);
+    for (const src of [image.getAttribute('src'), ...candidates].filter(Boolean)) {
+      assert.ok(fs.existsSync(path.join(root, localAssetPath(src))), src);
+    }
+  }
   for (const page of ['keyboards', 'aigc']) {
   const app = boot({page});
   for (const opener of app.document.querySelectorAll('.work,[data-journal-project]')) {
@@ -147,6 +153,7 @@ test('every gallery image has dimensions and local media exists', () => {
     for (const image of app.document.querySelectorAll('.gallery img')) {
       assert.ok(Number(image.getAttribute('width')) > 0);
       assert.ok(Number(image.getAttribute('height')) > 0);
+      checkImageFiles(image);
     }
     app.window.closeModal();
   }
@@ -155,10 +162,7 @@ test('every gallery image has dimensions and local media exists', () => {
     if (info.poster) assert.ok(fs.existsSync(path.join(root, info.poster)), info.poster);
   }
   for (const image of app.document.querySelectorAll('img[src*="_thumbs/"],img[srcset],source[srcset]')) {
-    const candidates = (image.getAttribute('srcset') || '').split(',').map(entry => entry.trim().split(/\s+/)[0]);
-    for (const src of [image.getAttribute('src'), ...candidates].filter(Boolean)) {
-      assert.ok(fs.existsSync(path.join(root, localAssetPath(src))), src);
-    }
+    checkImageFiles(image);
   }
   app.dom.window.close();
   }

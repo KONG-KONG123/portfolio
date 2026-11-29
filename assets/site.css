@@ -747,7 +747,7 @@
       z-index:0;
       background:
         linear-gradient(90deg,rgba(0,0,0,.86) 0%,rgba(0,0,0,.42) 42%,rgba(0,0,0,.18) 74%,rgba(0,0,0,.72) 100%),
-        url("作品集文件/场景.webp") center/cover no-repeat!important;
+        url("../作品集文件/场景.webp") center/cover no-repeat!important;
       opacity:.92!important;
       filter:saturate(.88) contrast(1.04)!important;
     }
@@ -939,7 +939,7 @@
       .stats{display:none!important}
     }
     @media(max-width:640px){
-      .home-hero.brand-final:before{background:linear-gradient(180deg,rgba(0,0,0,.42),#000 92%),url("作品集文件/场景.webp") center/cover no-repeat!important}
+      .home-hero.brand-final:before{background:linear-gradient(180deg,rgba(0,0,0,.42),#000 92%),url("../作品集文件/场景.webp") center/cover no-repeat!important}
       .brand-final .brand-stage{display:block!important;min-height:auto!important;overflow:visible!important}
       .brand-final .brand-title{
         position:relative!important;
