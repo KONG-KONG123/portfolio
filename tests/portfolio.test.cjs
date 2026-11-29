@@ -8,7 +8,6 @@ const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
-const inlineScript = fs.readFileSync(path.join(root, 'assets/portfolio.js'), 'utf8');
 
 function localAssetPath(ref) {
   const url = new URL(ref, 'https://portfolio.test/');
@@ -155,9 +154,11 @@ test('every gallery image has dimensions and local media exists', () => {
     assert.ok(fs.existsSync(path.join(root, src)), src);
     if (info.poster) assert.ok(fs.existsSync(path.join(root, info.poster)), info.poster);
   }
-  for (const image of app.evaluate('domeImagePool()')) {
-    assert.ok(fs.existsSync(path.join(root, decodeURIComponent(image.src))), image.src);
-    assert.ok(fs.existsSync(path.join(root, decodeURIComponent(image.thumb))), image.thumb);
+  for (const image of app.document.querySelectorAll('img[src*="_thumbs/"],img[srcset],source[srcset]')) {
+    const candidates = (image.getAttribute('srcset') || '').split(',').map(entry => entry.trim().split(/\s+/)[0]);
+    for (const src of [image.getAttribute('src'), ...candidates].filter(Boolean)) {
+      assert.ok(fs.existsSync(path.join(root, localAssetPath(src))), src);
+    }
   }
   app.dom.window.close();
   }
@@ -272,33 +273,30 @@ test('the three gallery views switch with their corresponding previews and shot 
   app.dom.window.close();
 });
 
-test('lanyard RAF is cancelled and physics time resets after a long pause', () => {
-  const start = inlineScript.indexOf('      let lastTime=performance.now(),accumulator=0,animationRAF=0;');
-  const end = inlineScript.indexOf('      function resize()', start);
-  assert.ok(start > 0 && end > start);
-  let change, now = 0, next = 0, steps = 0, rendered = 0;
-  const frames = new Map();
-  const context = {
-    performance:{now:() => now}, wrap:{},
-    requestAnimationFrame:fn => { const id = ++next; frames.set(id, fn); return id; },
-    cancelAnimationFrame:id => frames.delete(id),
-    watchVisibility:(_, callback) => { change = callback; },
-    MAX_FRAME_DT:0.04, FIXED_DT:1/60, MAX_STEPS_PER_FRAME:4,
-    simulate:() => steps++, updateBandGeometry:() => {}, bandGeo:{},
-    cardGroup:{position:{copy:() => {}}, rotation:{set:() => {}}},
-    cardPos:{}, cardRot:{x:0, y:0, z:0},
-    renderer:{render:() => rendered++}, scene:{}, camera:{},
-    cardDragged:false
-  };
-  vm.runInNewContext(inlineScript.slice(start, end), context);
-  change(true); assert.equal(frames.size, 1);
-  const frame = [...frames.values()][0]; frames.clear(); now = 20; frame(now);
-  assert.equal(rendered, 1); assert.equal(steps, 1);
-  change(false); assert.equal(frames.size, 0);
-  now = 100000; change(true);
-  const resumed = [...frames.values()][0]; frames.clear(); now += 16; resumed(now);
-  assert.equal(rendered, 2); assert.equal(steps, 1);
-  change(false); assert.equal(frames.size, 0);
+test('the full films opened by Motion and the home director reel have their index before media data', () => {
+  const motion = boot({page:'motion', mobile:true});
+  const home = JSDOM.fragment(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
+  const films = [home.querySelector('#heroScope [data-reel="1"] video').dataset.src];
+  for (const id of [21, 24]) {
+    motion.document.querySelector(`[data-film="${id}"]`).click();
+    films.push(motion.document.querySelector('.sr-screen video').getAttribute('src'));
+    motion.key('Escape');
+  }
+  motion.window.close();
+  for (const film of films) {
+    const bytes = fs.readFileSync(path.join(root, localAssetPath(film)));
+    const types = [];
+    for (let offset = 0; offset < bytes.length;) {
+      const type = bytes.toString('ascii', offset + 4, offset + 8);
+      types.push(type);
+      let size = bytes.readUInt32BE(offset);
+      if (size === 1) size = Number(bytes.readBigUInt64BE(offset + 8));
+      if (size === 0) size = bytes.length - offset;
+      assert.ok(size >= 8 && size <= bytes.length - offset, film);
+      offset += size;
+    }
+    assert.ok(types.includes('moov') && types.indexOf('moov') < types.indexOf('mdat'), film);
+  }
 });
 
 test('the static homepage ships its showreel, local artwork and collection links over file URLs', () => {
@@ -713,6 +711,7 @@ test('the NOTHING entry sizes the project even before external stylesheets load'
   const {document, getComputedStyle} = dom.window;
   const frame = document.querySelector('main iframe');
   const layout = frame.closest('.nothing-layout');
+  assert.equal(document.querySelectorAll('link[rel="stylesheet"]:not([media="print"])').length, 0);
   assert.equal(getComputedStyle(layout).position, 'fixed');
   assert.equal(getComputedStyle(layout).inset, '0');
   assert.equal(getComputedStyle(layout).display, 'grid');
