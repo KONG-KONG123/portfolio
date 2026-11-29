@@ -1,7 +1,7 @@
 import {eyeWavePreset} from './eye-wave-preset.mjs';
 
 const travelMs = 920, holdMs = 1080, fadeMs = 220;
-const period = travelMs + holdMs + fadeMs;
+const tapDuration = travelMs + holdMs + fadeMs;
 const degrees = 180 / Math.PI;
 
 // Follow the rounded square, with the long axis of each reflection tangent to its edge.
@@ -60,11 +60,11 @@ export function createEyeWave(element) {
   const cool = layer.querySelector('#eye-wave-cool'), warm = layer.querySelector('#eye-wave-warm');
   let atEdge = false;
 
-  function draw(elapsed, eyeX, eyeY) {
-    const cycle = elapsed % period, seconds = elapsed / 1000;
-    if (cycle < travelMs || !atEdge) {
-      atEdge = cycle >= travelMs;
-      const position = Math.min(1, cycle / travelMs) * (stops.length - 1);
+  function draw(elapsed, eyeX, eyeY, hovering) {
+    const seconds = elapsed / 1000;
+    if (elapsed < travelMs || !atEdge) {
+      atEdge = elapsed >= travelMs;
+      const position = Math.min(1, elapsed / travelMs) * (stops.length - 1);
       const index = Math.min(stops.length - 2, Math.floor(position));
       const progress = stops[index] + (stops[index + 1] - stops[index]) * (position - index);
       const centerX = 50 + (eyeX - 50) * (1 - progress), centerY = 50 + (eyeY - 50) * (1 - progress);
@@ -77,12 +77,12 @@ export function createEyeWave(element) {
     base.setAttribute('gradientTransform', `rotate(${-38 - 42 * seconds + 12 * Math.sin(seconds * .83)} 50 50)`);
     moveReflection(cool, 2.4 + seconds * .89 + .20 * Math.sin(seconds * .77), 36, 18);
     moveReflection(warm, -.95 + seconds * 1.17 + .16 * Math.sin(seconds * 1.31), 28, 15);
-    const fade = Math.min(1, cycle / 110, (period - cycle) / fadeMs);
+    const fade = Math.min(1, elapsed / 110, hovering ? 1 : (tapDuration - elapsed) / fadeMs);
     front.setAttribute('opacity', fade * fade * (3 - 2 * fade));
   }
 
   return {
-    period, draw,
+    tapDuration, draw,
     show:() => layer.classList.add('is-active'),
     hide:() => layer.classList.remove('is-active'),
     destroy:() => layer.remove()

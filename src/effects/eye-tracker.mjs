@@ -84,7 +84,7 @@ export function startEyeTracker(element, win = window) {
   function startWave() {
     if (motion.matches || doc.hidden || disposed || drag || waveStart !== null) return;
     waveStart = win.performance.now();
-    wave.draw(0, eyeCenterX, eyeCenterY);
+    wave.draw(0, eyeCenterX, eyeCenterY, pointerOver);
     wave.show();
     wake();
   }
@@ -200,7 +200,7 @@ export function startEyeTracker(element, win = window) {
     if (poseChanged || moving) paint(lid, wink, lift);
     if (waveStart !== null) {
       const elapsed = Math.max(0, now - waveStart);
-      if (pointerOver || elapsed < wave.period) wave.draw(elapsed, eyeCenterX, eyeCenterY);
+      if (pointerOver || elapsed < wave.tapDuration) wave.draw(elapsed, eyeCenterX, eyeCenterY, pointerOver);
       else stopWave();
     }
     if (moving || blinkStart !== null || winkStart !== null || waveStart !== null) raf = win.requestAnimationFrame(step);

@@ -68,6 +68,60 @@ function fixture({width = 1440, height = 900, reduced = false, saved, canvas = t
   return {dom, win, doc, eye, loader, surface, frames, timers, motion, tick, pointer, press, pos, hidden};
 }
 
+test('the viewport wave tracks the actual eye, freezes on interruption, and goes idle after fade-out', async () => {
+  const {startSiriGlow} = await source('siri-glow');
+  const f = fixture(), stop = startSiriGlow(f.eye, f.win);
+  let left = 900;
+  f.eye.getBoundingClientRect = () => ({left, top:550, width:100, height:100});
+  f.pointer(f.eye, 'pointerenter', 950, 600, {pointerType:'touch'});
+  assert.equal(f.doc.querySelector('.siri-webgl-root'), null);
+  f.pointer(f.eye, 'pointerenter', 950, 600);
+  f.tick(200);
+  const root = f.doc.querySelector('.siri-webgl-root'), bg = root.querySelector('.siri-refract-backdrop');
+  assert.equal(bg.style.display, 'block');
+  assert.equal(bg.style.getPropertyValue('--eye-x'), '950px');
+  left = 150;
+  f.pointer(f.win, 'pointermove', 200, 600);
+  f.tick();
+  assert.equal(bg.style.getPropertyValue('--eye-x'), '200px');
+  const radius = bg.style.getPropertyValue('--ref-out'), brightness = +bg.style.opacity;
+  f.pointer(f.eye, 'pointerleave', 50, 600);
+  f.tick(180);
+  assert.equal(bg.style.getPropertyValue('--ref-out'), radius);
+  assert.ok(+bg.style.opacity < brightness);
+  f.tick(760);
+  assert.equal(root.hidden, true);
+  assert.equal(bg.style.display, 'none');
+  assert.equal(f.frames.size, 0);
+
+  f.pointer(f.eye, 'pointerenter', 200, 600);
+  f.tick(760);
+  assert.equal(root.hidden, false);
+  assert.equal(bg.style.display, 'none', 'the traveling displacement ends after a single crossing');
+  f.tick(3000);
+  assert.equal(bg.style.display, 'none');
+  f.eye.setAttribute('aria-expanded', 'true');
+  await Promise.resolve();
+  f.tick(940);
+  assert.equal(root.hidden, true);
+  assert.equal(f.frames.size, 0);
+  stop(); f.dom.window.close();
+});
+
+test('reduced motion draws a static viewport edge and never starts a refraction wave', async () => {
+  const {startSiriGlow} = await source('siri-glow');
+  const f = fixture({reduced:true}), stop = startSiriGlow(f.eye, f.win);
+  f.pointer(f.eye, 'pointerenter', 50, 50);
+  f.tick();
+  const root = f.doc.querySelector('.siri-webgl-root');
+  assert.equal(root.hidden, false);
+  assert.equal(root.querySelector('.siri-refract-backdrop').style.display, 'none');
+  assert.equal(f.frames.size, 0);
+  f.pointer(f.eye, 'pointerleave', 12, 12);
+  assert.equal(root.hidden, true);
+  stop(); f.dom.window.close();
+});
+
 test('eye follows the pointer, then stops its animation loop; hidden/reduced states are static', async () => {
   const {startEyeTracker} = await source('eye-tracker');
   const f = fixture(), stop = startEyeTracker(f.eye, f.win);
@@ -118,7 +172,7 @@ test('the eye introduces itself once after loading and adapts the hint to the in
   stop(); f.dom.window.close();
 });
 
-test('a stationary hover keeps sending waves from the eyes to the four clipped edges', async () => {
+test('hover expands once from the eyes, holds at all four edges, and starts again on re-entry', async () => {
   const {startEyeTracker} = await source('eye-tracker');
   const f = fixture(), stop = startEyeTracker(f.eye, f.win);
   const wave = f.eye.querySelector('.eye-wave'), front = wave.querySelector('.eye-wave-front');
@@ -130,14 +184,17 @@ test('a stationary hover keeps sending waves from the eyes to the four clipped e
   assert.deepEqual([...wave.parentElement.children].slice(1), [...f.eye.querySelectorAll('[data-eye]')]);
   f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
   assert.match(front.getAttribute('transform'), /^translate\(50 50\)/);
-  let previous = scaleX(), crossings = 0;
+  let previous = scaleX();
   for (let i = 0; i < 100; i++) {
     f.tick(100);
     const width = scaleX();
-    if (previous > .98 && width < .27) crossings++;
+    assert.ok(width >= previous, 'the edge must never collapse or restart under a stationary pointer');
+    if (i >= 9) {
+      assert.equal(width, 1);
+      assert.equal(front.getAttribute('opacity'), '1');
+    }
     previous = width;
   }
-  assert.ok(crossings >= 4, 'the front should cross to the edge and restart without any pointer movement');
   assert.equal(f.eye.querySelector('.eye-hint').classList.contains('is-visible'), false);
   assert.equal(wave.classList.contains('is-active'), true);
   const beforeClick = front.getAttribute('transform');
@@ -169,7 +226,7 @@ test('the crisp front holds at all four edges while its feathered colour keeps f
   const size = () => /scale\([^)]+\)/.exec(front.getAttribute('transform'))[0];
   f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
   f.tick(350);
-  const travelling = size(), firstLight = lighting();
+  const travelling = size();
   f.tick(650);
   const pinned = front.getAttribute('transform'), arrivedLight = lighting();
   assert.notEqual(travelling, size());
@@ -177,10 +234,12 @@ test('the crisp front holds at all four edges while its feathered colour keeps f
   f.tick(820);
   assert.equal(front.getAttribute('transform'), pinned);
   assert.equal(front.getAttribute('opacity'), '1');
-  assert.ok(lighting().every((value, i) => value !== arrivedLight[i]), 'colour and both reflections move during the hold');
-  f.tick(750); // Same travel phase as the first crossing, with a continuous light clock.
-  assert.equal(size(), travelling);
-  assert.notDeepEqual(lighting(), firstLight);
+  assert.ok(lighting().every((value, i) => value !== arrivedLight[i]), 'the lighting keeps flowing around the held contour');
+  const heldLight = lighting();
+  f.tick(7000);
+  assert.equal(front.getAttribute('transform'), pinned);
+  assert.equal(front.getAttribute('opacity'), '1');
+  assert.notDeepEqual(lighting(), heldLight);
   f.pointer(f.eye, 'pointerleave', x - 10, y);
   const stopped = lighting();
   f.tick(350);
@@ -476,6 +535,23 @@ test('no-JS markup fails open, and the standalone bundle initializes without cov
   f.hidden(true);
   assert.equal(f.frames.size, 0); assert.equal(f.timers.size, 0);
   f.dom.window.close();
+});
+
+test('the shared bundle binds once when the floating eye and its contacts mount separately', async () => {
+  const f = fixture(), menu = f.doc.getElementById('eyeContacts');
+  f.eye.remove(); menu.remove();
+  f.win.eval(fs.readFileSync(path.join(root, 'assets/effects.js'), 'utf8'));
+  f.doc.body.append(f.eye);
+  await Promise.resolve();
+  assert.equal(f.eye.hidden, true);
+  f.doc.body.append(menu);
+  await Promise.resolve();
+  assert.equal(f.eye.hidden, false);
+  f.pointer(f.eye, 'pointerenter', 50, 50);
+  f.tick(160);
+  assert.equal(f.doc.querySelectorAll('.siri-webgl-root').length, 1);
+  assert.equal(f.eye.querySelectorAll('.eye-wave').length, 1);
+  f.hidden(true); f.dom.window.close();
 });
 
 test('render effect assets for visual inspection at desktop/mobile sizes', async () => {

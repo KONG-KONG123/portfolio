@@ -159,3 +159,30 @@
 .studio-contact-actions :is(button,a):hover {background:#f5f4f0;color:#111}
 .studio-contact-card :focus-visible {outline:2px solid #fff;outline-offset:2px}
 .studio-contact-card .studio-contact-status {min-height:1.4em;margin:6px 0 0;font-size:12px;color:#ccc}
+
+/* Separate compositing layers let the displacement sample the actual page and the
+   canvas screen-blend with it. A stacking context on their parent would isolate them. */
+.siri-webgl-root {display:contents;pointer-events:none}
+.siri-webgl-root[hidden], .siri-edge-fallback[hidden] {display:none}
+.siri-refract-backdrop, .siri-shader-canvas, .siri-edge-fallback {
+  position:fixed;top:0;left:0;width:var(--siri-width);height:var(--siri-height);
+  box-sizing:border-box;pointer-events:none;
+}
+.siri-refract-backdrop {
+  z-index:178;display:none;
+  -webkit-backdrop-filter:blur(5px) saturate(155%) contrast(108%);
+  backdrop-filter:blur(5px) saturate(155%) contrast(108%);
+  --wave-mask:radial-gradient(circle at var(--eye-x) var(--eye-y),transparent var(--ref-in),#000 var(--ref-mid),transparent var(--ref-out));
+  -webkit-mask-image:var(--wave-mask);mask-image:var(--wave-mask);
+}
+.siri-refract-backdrop.siri-frost {background:rgba(226,241,255,.12)}
+.siri-shader-canvas, .siri-edge-fallback {z-index:179;mix-blend-mode:screen}
+.siri-shader-canvas {display:block}
+.siri-refract-svg-defs {position:fixed;width:0;height:0;overflow:hidden;pointer-events:none}
+.siri-edge-fallback {
+  border-radius:22px;padding:3px;
+  background:conic-gradient(#38bdf8,#6366f1,#d92ecc,#ff3885,#fb8f38,#2dd4bf,#38bdf8);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}

@@ -14,7 +14,7 @@ const result = await build({
   target:['es2020'],
   metafile:true,
   legalComments:'none',
-  banner:{js:'/*! Bencho Watcher, thinking-orbs & Distortion Waves (MIT). See ../THIRD_PARTY_NOTICES.txt. */'},
+  banner:{js:'/*! Bencho Watcher, thinking-orbs, Distortion Waves & Ashima webgl-noise (MIT). See ../THIRD_PARTY_NOTICES.txt. */'},
   plugins:[{
     name:'precompute-eye-wave',
     setup(builder) {
