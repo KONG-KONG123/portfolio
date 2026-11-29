@@ -99,6 +99,7 @@ test('the eye introduces itself once after loading and adapts the hint to the in
   f.loader.hidden = true;
   f.tick(6000);
   assert.equal(visible(), true);
+  assert.equal(hint.querySelector('.eye-hello').textContent, 'Oh, hi!');
   assert.match(hint.textContent, /Double-click/);
   f.tick(3300);
   assert.equal(visible(), false);
@@ -114,6 +115,64 @@ test('the eye introduces itself once after loading and adapts the hint to the in
   assert.equal(visible(), true);
   f.hidden(true);
   assert.equal(visible(), false);
+  stop(); f.dom.window.close();
+});
+
+test('a stationary hover keeps sending waves from the eyes to the four clipped edges', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
+  const wave = f.eye.querySelector('.eye-wave'), front = wave.querySelector('.eye-wave-front');
+  const scaleX = () => Number(/scale\(([^ ]+)/.exec(front.getAttribute('transform'))[1]);
+  const {x, y} = f.pos();
+  assert.equal(wave.parentElement.getAttribute('clip-path'), 'url(#eyeTrackerClip)');
+  assert.equal(front.querySelectorAll('path').length, 1);
+  assert.equal(wave.querySelector('[stroke]'), null);
+  assert.deepEqual([...wave.parentElement.children].slice(1), [...f.eye.querySelectorAll('[data-eye]')]);
+  f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
+  assert.match(front.getAttribute('transform'), /^translate\(50 50\)/);
+  let previous = scaleX(), crossings = 0;
+  for (let i = 0; i < 60; i++) {
+    f.tick(100);
+    const width = scaleX();
+    if (previous > .98 && width < .27) crossings++;
+    previous = width;
+  }
+  assert.ok(crossings >= 4, 'the front should cross to the edge and restart without any pointer movement');
+  assert.equal(f.eye.querySelector('.eye-hint').classList.contains('is-visible'), false);
+  assert.equal(wave.classList.contains('is-active'), true);
+  const beforeClick = front.getAttribute('transform');
+  for (const type of ['pointerdown', 'pointerup']) f.pointer(f.eye, type, x + 50, y + 50);
+  assert.equal(front.getAttribute('transform'), beforeClick);
+  f.pointer(f.eye, 'pointerleave', x - 10, y);
+  assert.equal(wave.classList.contains('is-active'), false);
+  const finalTransform = front.getAttribute('transform');
+  f.tick(400);
+  assert.equal(front.getAttribute('transform'), finalTransform);
+  f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
+  assert.ok(scaleX() < .27);
+  f.hidden(true);
+  assert.equal(wave.classList.contains('is-active'), false);
+  assert.equal(f.frames.size, 0);
+  stop(); f.dom.window.close();
+});
+
+test('touch plays one wave and reduced motion keeps the responsive greeting still', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
+  const wave = f.eye.querySelector('.eye-wave'), {x, y} = f.pos();
+  const touch = type => f.pointer(f.eye, type, x + 40, y + 40, {pointerType:'touch'});
+  touch('pointerenter');
+  assert.equal(wave.classList.contains('is-active'), false);
+  touch('pointerdown'); touch('pointerup');
+  f.tick(300);
+  assert.equal(wave.classList.contains('is-active'), true);
+  f.tick(1450);
+  assert.equal(wave.classList.contains('is-active'), false);
+  f.motion.matches = true; f.motion.dispatchEvent(new f.win.Event('change'));
+  f.pointer(f.eye, 'pointerenter', x + 40, y + 40);
+  assert.equal(f.eye.querySelector('.eye-hint').classList.contains('is-visible'), true);
+  assert.equal(wave.classList.contains('is-active'), false);
+  assert.equal(f.frames.size, 0);
   stop(); f.dom.window.close();
 });
 

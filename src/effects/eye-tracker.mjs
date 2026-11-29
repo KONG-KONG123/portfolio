@@ -1,5 +1,6 @@
 // Eye geometry adapted from Bencho Watcher. See THIRD_PARTY_NOTICES.txt.
 import {createEyeContacts} from './eye-contacts.mjs';
+import {createEyeWave} from './eye-wave.mjs';
 
 const STORAGE_KEY = 'portfolio-eye-position-v1';
 const HINT_KEY = 'portfolio-eye-invitation-v1';
@@ -11,11 +12,18 @@ export function startEyeTracker(element, win = window) {
   const eyes = [...element.querySelectorAll('[data-eye]')];
   const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
   const contacts = createEyeContacts(element, win);
+  const wave = createEyeWave(element);
   const loader = doc.getElementById('pageLoader');
   const hint = doc.createElement('span');
   hint.className = 'eye-hint';
   hint.lang = 'en';
   hint.setAttribute('aria-hidden', 'true');
+  const hello = doc.createElement('span');
+  hello.className = 'eye-hello';
+  hello.textContent = 'Oh, hi!';
+  const gesture = doc.createElement('span');
+  gesture.className = 'eye-gesture';
+  hint.append(hello, gesture);
   const nativeTitle = element.getAttribute('title');
   element.removeAttribute('title');
   element.append(hint);
@@ -28,6 +36,8 @@ export function startEyeTracker(element, win = window) {
   let raf = 0, blinkTimer = 0, last = 0, blinkStart = null, disposed = false;
   let lastTap = null, ignoreDoubleClickUntil = 0;
   let hintTimer = 0, invited = false;
+  let pointerOver = false, waveStart = null, winkStart = null;
+  let eyeCenterX = 50, eyeCenterY = 50;
   try { invited = win.sessionStorage.getItem(HINT_KEY) === '1'; } catch {}
   const gaze = {x:0, y:0, vx:0, vy:0, tx:0, ty:0};
   try {
@@ -58,12 +68,30 @@ export function startEyeTracker(element, win = window) {
 
   function showHint(input, brief = false) {
     if (doc.hidden || drag || (loader && !loader.hidden) || element.getAttribute('aria-expanded') === 'true' ||
-        doc.querySelector('[role="dialog"].open, .studio-contact-overlay.open')) return;
-    hint.textContent = input === 'touch' ? 'Tap twice to say hi' : input === 'keyboard' ? 'Press Enter to say hi' : 'Double-click to say hi';
+        doc.querySelector('[role="dialog"].open, .studio-contact-overlay.open')) return false;
+    gesture.textContent = input === 'touch' ? 'Tap twice to chat' : input === 'keyboard' ? 'Press Enter to chat' : 'Double-click to chat';
+    if (!motion.matches && !hint.classList.contains('is-visible')) {
+      winkStart = win.performance.now();
+      wake();
+    }
     hint.classList.add('is-visible');
     rememberInvitation();
     win.clearTimeout(hintTimer);
     if (brief) hintTimer = win.setTimeout(hideHint, 3200);
+    return true;
+  }
+
+  function startWave() {
+    if (motion.matches || doc.hidden || disposed || drag || waveStart !== null) return;
+    waveStart = win.performance.now();
+    wave.draw(0, eyeCenterX, eyeCenterY);
+    wave.show();
+    wake();
+  }
+
+  function stopWave() {
+    waveStart = null;
+    wave.hide();
   }
 
   function toggleContacts(keyboard = false) {
@@ -79,7 +107,7 @@ export function startEyeTracker(element, win = window) {
     element.style.top = `${y}px`;
     element.style.right = element.style.bottom = 'auto';
     hint.classList.toggle('from-left', x < (bounds.left + bounds.right) / 2);
-    hint.classList.toggle('below', y - bounds.top < 42);
+    hint.classList.toggle('below', y - bounds.top < 64);
     contacts.place({x, y, size, bounds});
   }
 
@@ -107,19 +135,23 @@ export function startEyeTracker(element, win = window) {
     else place(bounds.right, bounds.bottom - (width <= 640 ? 60 : 72));
   }
 
-  function paint(lid = 1) {
+  function paint(lid = 1, wink = 0, lift = 0) {
     const yaw = Math.asin(clamp(gaze.x, -0.92, 0.92));
     const pitch = -Math.asin(clamp(gaze.y, -0.92, 0.92));
+    eyeCenterX = eyeCenterY = 0;
     eyes.forEach((group, i) => {
       const x0 = i ? 0.19 : -0.19, z0 = Math.sqrt(1 - x0 * x0);
       const x1 = x0 * Math.cos(yaw) + z0 * Math.sin(yaw);
       const z1 = -x0 * Math.sin(yaw) + z0 * Math.cos(yaw);
       const y2 = -z1 * Math.sin(pitch), z2 = z1 * Math.cos(pitch);
       const near = clamp(z2, 0, 1), k = 0.45 + 0.55 * near;
-      const w = 9 * k * (0.7 + 0.3 * near), h = Math.max(0.6, 15 * k * lid);
+      const w = 9 * k * (0.7 + 0.3 * near);
+      const h = Math.max(0.6, 15 * k * lid * (1 - (i ? .9 : .1) * wink));
+      const px = 50 + x1 * 50, py = 50 + y2 * 50 - lift * (i ? 1.4 : 2.1);
+      eyeCenterX += px / eyes.length; eyeCenterY += py / eyes.length;
       const rect = group.firstElementChild;
       for (const [key, value] of Object.entries({x:-w / 2, y:-h / 2, width:w, height:h, rx:Math.min(4.5, w / 2, h / 2)})) rect.setAttribute(key, value.toFixed(3));
-      group.setAttribute('transform', `translate(${(50 + x1 * 50).toFixed(3)} ${(50 + y2 * 50).toFixed(3)}) rotate(${(64 * gaze.x * gaze.y).toFixed(3)})`);
+      group.setAttribute('transform', `translate(${px.toFixed(3)} ${py.toFixed(3)}) rotate(${(64 * gaze.x * gaze.y).toFixed(3)})`);
       group.style.opacity = z2 < 0.05 ? '0' : '1';
     });
   }
@@ -127,8 +159,8 @@ export function startEyeTracker(element, win = window) {
   function scheduleBlink() {
     win.clearTimeout(blinkTimer);
     if (!disposed && !doc.hidden && !motion.matches) blinkTimer = win.setTimeout(() => {
-      blink();
-      if (!invited) showHint(win.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', true);
+      if (!invited && showHint(win.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', true)) scheduleBlink();
+      else blink();
     }, 2600 + Math.random() * 3200);
   }
 
@@ -143,6 +175,7 @@ export function startEyeTracker(element, win = window) {
     if (doc.hidden || disposed) return;
     const dt = last ? Math.min(2.5, (now - last) / 16.67) : 1;
     last = now;
+    const poseChanged = gaze.x !== gaze.tx || gaze.y !== gaze.ty || blinkStart !== null || winkStart !== null;
     let moving = false;
     for (const axis of ['x', 'y']) {
       const v = `v${axis}`, target = `t${axis}`;
@@ -157,8 +190,20 @@ export function startEyeTracker(element, win = window) {
       if (progress >= 1) { blinkStart = null; scheduleBlink(); }
       else lid = 1 - 0.9 * Math.sin(Math.max(0, progress) * Math.PI);
     }
-    paint(lid);
-    if (moving || blinkStart !== null) raf = win.requestAnimationFrame(step);
+    let wink = 0, lift = 0;
+    if (winkStart !== null) {
+      const p = clamp((now - winkStart) / 430, 0, 1);
+      lift = Math.sin(Math.PI * p);
+      wink = Math.sin(Math.PI * clamp((p - .18) / .59, 0, 1)) ** 2;
+      if (p === 1) winkStart = null;
+    }
+    if (poseChanged || moving) paint(lid, wink, lift);
+    if (waveStart !== null) {
+      const elapsed = Math.max(0, now - waveStart);
+      if (pointerOver || elapsed < wave.period) wave.draw(elapsed, eyeCenterX, eyeCenterY);
+      else stopWave();
+    }
+    if (moving || blinkStart !== null || winkStart !== null || waveStart !== null) raf = win.requestAnimationFrame(step);
     else last = 0;
   }
 
@@ -199,8 +244,14 @@ export function startEyeTracker(element, win = window) {
       } else {
         lastTap = {time:now, x:event.clientX, y:event.clientY};
         showHint('touch', true);
+        startWave();
       }
     } else lastTap = null;
+    if (event?.type === 'pointerup' && pointerType !== 'touch') {
+      pointerOver = event.clientX >= x && event.clientX <= x + size && event.clientY >= y && event.clientY <= y + size;
+      if (pointerOver) startWave();
+      else stopWave();
+    }
   }
 
   function reset() {
@@ -212,34 +263,55 @@ export function startEyeTracker(element, win = window) {
     center();
   }
 
-  function visibility() {
+  function resumeHover() {
+    if (!doc.hidden && win.matchMedia('(any-hover: hover)').matches && element.matches(':hover')) {
+      pointerOver = true;
+      startWave();
+    }
+  }
+
+  function visibility(event) {
+    pointerOver = false;
+    stopWave();
     hideHint();
     contacts.close();
     win.cancelAnimationFrame(raf);
     win.clearTimeout(blinkTimer);
-    raf = 0; last = 0; blinkStart = null;
+    raf = 0; last = 0; blinkStart = winkStart = null;
     endDrag();
     Object.keys(gaze).forEach(key => { gaze[key] = 0; });
     paint();
     scheduleBlink();
+    if (event?.type !== 'blur') resumeHover();
   }
 
   function followDialog() {
     // Keep the control inside the active focus trap, including nested lightboxes.
     const top = [...doc.querySelectorAll('[role="dialog"].open')].find(node => !node.inert);
     const host = top || doc.body;
-    if (element.parentElement !== host) { hideHint(); host.append(element); }
+    if (element.parentElement !== host) { pointerOver = false; stopWave(); hideHint(); host.append(element); }
     element.inert = false;
     contacts.moveTo(host);
     endDrag();
   }
 
-  on(element, 'pointerenter', event => { if (event.pointerType !== 'touch') showHint('mouse'); });
-  on(element, 'pointerleave', event => { if (event.pointerType !== 'touch') hideHint(); });
+  on(element, 'pointerenter', event => {
+    if (event.pointerType === 'touch') return;
+    pointerOver = true;
+    showHint('mouse', true);
+    startWave();
+  });
+  on(element, 'pointerleave', event => {
+    if (event.pointerType === 'touch') return;
+    pointerOver = false;
+    stopWave();
+    hideHint();
+  });
   on(element, 'focus', () => { if (!element.hasAttribute('data-pointer-focus')) showHint('keyboard'); });
   on(element, 'blur', hideHint);
   on(element, 'pointerdown', event => {
     if (event.button !== 0 || event.isPrimary === false || drag) return;
+    if (event.pointerType === 'touch') { pointerOver = false; stopWave(); }
     hideHint();
     element.setAttribute('data-pointer-focus', '');
     drag = {id:event.pointerId, pointerType:event.pointerType, startX:event.clientX, startY:event.clientY, offsetX:event.clientX - x, offsetY:event.clientY - y, moved:false};
@@ -254,6 +326,7 @@ export function startEyeTracker(element, win = window) {
     if (drag && event.pointerId === drag.id) {
       if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 5) {
         drag.moved = true;
+        stopWave();
         lastTap = null;
         ignoreDoubleClickUntil = win.performance.now() + 500;
       }
@@ -311,6 +384,7 @@ export function startEyeTracker(element, win = window) {
   }
   on(doc.documentElement, 'pointerleave', center);
   on(win, 'blur', visibility);
+  on(win, 'focus', resumeHover);
   on(win, 'resize', measure);
   on(win.visualViewport, 'resize', measure);
   on(win.visualViewport, 'scroll', measure);
@@ -325,6 +399,8 @@ export function startEyeTracker(element, win = window) {
   scheduleBlink();
   return () => {
     disposed = true;
+    stopWave();
+    wave.destroy();
     hideHint();
     hint.remove();
     if (nativeTitle !== null) element.setAttribute('title', nativeTitle);

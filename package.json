@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1",
+    "distortion-waves": "0.1.0",
     "esbuild": "0.28.2",
     "jsdom": "26.1.0"
   },

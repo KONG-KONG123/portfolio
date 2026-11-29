@@ -1,6 +1,7 @@
 import {build} from 'esbuild';
 import {fileURLToPath} from 'node:url';
 import {gzipSync} from 'node:zlib';
+import {eyeWavePreset} from '../src/effects/eye-wave-preset.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const result = await build({
@@ -13,7 +14,15 @@ const result = await build({
   target:['es2020'],
   metafile:true,
   legalComments:'none',
-  banner:{js:'/*! Bencho Watcher & thinking-orbs (MIT). See ../THIRD_PARTY_NOTICES.txt. */'},
+  banner:{js:'/*! Bencho Watcher, thinking-orbs & Distortion Waves (MIT). See ../THIRD_PARTY_NOTICES.txt. */'},
+  plugins:[{
+    name:'precompute-eye-wave',
+    setup(builder) {
+      builder.onLoad({filter:/[\\/]eye-wave-preset\.mjs$/}, () => ({
+        contents:`export const eyeWavePreset = ${JSON.stringify(eyeWavePreset)};`
+      }));
+    }
+  }],
   write:!process.argv.includes('--check')
 });
 if (Object.keys(result.metafile.inputs).some(input => /node_modules\/react(?:-dom)?\//.test(input))) {
