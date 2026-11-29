@@ -289,13 +289,21 @@ test('the gallery below the poster plays only the visible selected film', () => 
   assert.equal(third.getAttribute('src'), null);
   assert.equal(first.paused, false);
   assert.equal(third.paused, true);
+  first.currentTime = 1.25;
   document.querySelector('.hm-card[data-preview="2"]').focus();
   assert.equal(third.getAttribute('src'), 'media/motion/screening/home-mower.mp4');
   assert.equal(first.paused, true);
+  assert.equal(first.hasAttribute('src'), false);
+  assert.equal(first._released, true);
   assert.equal(third.paused, false);
   assert.equal(document.querySelector('.hm-slide.active'), slides[2]);
   app.visible(third, false);
   assert.equal(third.paused, true);
+  // A native load() reset has discarded the element's old playback position.
+  first.currentTime = 0;
+  document.querySelector('.hm-card[data-preview="0"]').focus();
+  assert.equal(first.currentTime, 1.25);
+  assert.equal(first.paused, false);
   app.dom.window.close();
 });
 

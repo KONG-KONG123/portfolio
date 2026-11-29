@@ -5,7 +5,9 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const observable = 'IntersectionObserver' in window;
   const insideViewport = {rootMargin: '-1px 0px'};
+  const videos = findAll('video');
   const visibleVideos = new Set();
+  const resumeAt = new WeakMap();
   const connection = navigator.connection;
   const inactiveLayers = '.hero-mode:not(.active), .hm-slide:not(.active), .hs-reel:not(.active)';
 
@@ -20,8 +22,20 @@
 
   function syncVideo(video) {
     const limited = connection?.saveData || /2g/.test(connection?.effectiveType || '');
-    if (visibleVideos.has(video) && !video.closest(inactiveLayers) && !limited) {
-      if (!video.hasAttribute('src')) video.src = video.dataset.src;
+    if (video.closest(inactiveLayers)) {
+      if (video.hasAttribute('src')) {
+        resumeAt.set(video, video.currentTime);
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      }
+      return;
+    }
+    if (visibleVideos.has(video) && !limited) {
+      if (!video.hasAttribute('src')) {
+        video.src = video.dataset.src;
+        if (resumeAt.get(video) > 0) video.currentTime = resumeAt.get(video);
+      }
       if (video.paused) video.play().catch(() => {});
     } else if (!video.paused) {
       video.pause();
@@ -29,7 +43,7 @@
   }
 
   if (observable) {
-    for (const video of findAll('video')) {
+    for (const video of videos) {
       PortfolioRuntime.watchVisibility(video, visible => {
         if (visible) visibleVideos.add(video);
         else visibleVideos.delete(video);
@@ -50,7 +64,7 @@
     if (!panels.some(panel => panel.dataset.heroPanel === mode)) return;
     panels.forEach(panel => panel.classList.toggle('active', panel.dataset.heroPanel === mode));
     modeButtons.forEach(button => markButton(button, button.dataset.heroBtn === mode));
-    visibleVideos.forEach(syncVideo);
+    videos.forEach(syncVideo);
   }
   modeButtons.forEach(button => button.addEventListener('click', () => selectMode(button.dataset.heroBtn)));
 
@@ -61,7 +75,7 @@
       prepareStill(slides.find(slide => slide.dataset.slide === card.dataset.preview));
       cards.forEach(item => item.classList.toggle('active', item === card));
       slides.forEach(slide => slide.classList.toggle('active', slide.dataset.slide === card.dataset.preview));
-      visibleVideos.forEach(syncVideo);
+      videos.forEach(syncVideo);
     }
     card.addEventListener('pointerenter', preview);
     card.addEventListener('focus', preview);
@@ -75,7 +89,7 @@
       shots.forEach(button => markButton(button, button === shot));
       reels.forEach(reel => reel.classList.toggle('active', reel.dataset.reel === shot.dataset.shot));
       shotLabel.textContent = shot.dataset.shotTitle;
-      visibleVideos.forEach(syncVideo);
+      videos.forEach(syncVideo);
     });
   }
 

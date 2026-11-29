@@ -13,7 +13,7 @@ const mediaDimensions=src=>{const m=mediaInfo(src);return m.width&&m.height?` wi
 function screenSet(src) {
   const info = mediaInfo(src);
   if (!info.screen) return '';
-  const widths = info.wide ? [640,1280,1600,info.width] : [640,1280];
+  const widths = info.widths || (info.wide ? [640,1280,1600,info.width] : [640,1280]);
   return [...new Set(widths.map(w => Math.min(w,info.width)))]
     .map(w => 'media/display/' + info.screen + '-' + w + '.webp ' + w + 'w').join(', ');
 }
@@ -31,7 +31,7 @@ const media=(src,alt,controls=false,position='',eager=false)=>{
 const galleryItem=(src,alt,i)=>isVideo(src)?`<div class="gallery-item">${media(src,alt,true)}</div>`:`<button type="button" data-lightbox-src="${escapeHTML(src)}" aria-label="${escapeHTML(alt)} ${i+1}">${media(src,`${alt} ${i+1}`)}</button>`;
 const openingArt = app.querySelector('[data-opening-art]');
 const renderOpeningArt = fallback => openingArt ? '<span data-opening-slot></span>' : fallback;
-const footerHTML=()=>`<footer id="contact" class="contact"><div class="contact-box reveal"><div style="width:42px;height:42px;margin:0 auto 24px;color:rgba(255,255,255,.6)">${icon('mail')}</div><h2 class="title no-mag">Let’s Create Something Impressive.</h2><p class="muted" style="max-width:680px;margin:24px auto 0">如果你对我的作品感兴趣，欢迎通过微信、邮箱、小红书、站酷或 Behance 联系我。</p><div class="contact-actions no-mag"><button class="btn" type="button" id="copyWechat"><span class="brand-logo"><img src="logo/weixin.svg" alt=""></span><span>WeChat QR</span>${icon('arrow')}</button><button class="btn" type="button" id="openEmail"><span class="brand-logo"><img src="logo/qqyouxiang.svg" alt=""></span><span>Send Email</span>${icon('arrow')}</button><a class="btn" target="_blank" href="${profile.xiaohongshu}"><span class="brand-logo"><img src="logo/xiaohongshu.svg" alt=""></span><span>Xiaohongshu</span></a><a class="btn" target="_blank" href="${profile.zcool}"><span class="brand-logo"><img src="logo/zhanku123.svg" alt=""></span><span>Zcool</span></a><a class="btn" target="_blank" href="${profile.behance}"><span class="brand-logo"><img src="logo/Behance.svg" alt=""></span><span>Behance</span></a></div></div></footer>`;
+const footerHTML=()=>`<footer id="contact" class="contact"><div class="contact-box reveal"><div style="width:42px;height:42px;margin:0 auto 24px;color:rgba(255,255,255,.6)">${icon('mail')}</div><h2 class="title no-mag">Let’s Create Something Impressive.</h2><p class="muted" style="max-width:680px;margin:24px auto 0">如果你对我的作品感兴趣，欢迎通过微信、邮箱、小红书、站酷或 Behance 联系我。</p><div class="contact-actions no-mag"><button class="btn" type="button" id="copyWechat"><span class="brand-logo"><img loading="lazy" src="logo/weixin.svg" alt=""></span><span>WeChat QR</span>${icon('arrow')}</button><button class="btn" type="button" id="openEmail"><span class="brand-logo"><img loading="lazy" src="logo/qqyouxiang.svg" alt=""></span><span>Send Email</span>${icon('arrow')}</button><a class="btn" target="_blank" href="${profile.xiaohongshu}"><span class="brand-logo"><img loading="lazy" src="logo/xiaohongshu.svg" alt=""></span><span>Xiaohongshu</span></a><a class="btn" target="_blank" href="${profile.zcool}"><span class="brand-logo"><img loading="lazy" src="logo/zhanku123.svg" alt=""></span><span>Zcool</span></a><a class="btn" target="_blank" href="${profile.behance}"><span class="brand-logo"><img loading="lazy" src="logo/Behance.svg" alt=""></span><span>Behance</span></a></div></div></footer>`;
 let currentGallery = [], currentLightboxIndex = 0;
 
 function mountPortfolioGallery() {
