@@ -331,6 +331,20 @@ test('the static homepage ships its showreel, local artwork and collection links
   app.dom.window.close();
 });
 
+test('retired media rules do not shadow current files or the not-found response', () => {
+  const rules = fs.readFileSync(path.join(root, '_redirects'), 'utf8').split(/\r?\n/)
+    .filter(line => line.includes(' /_retired-media '));
+  const sources = new Set(rules.map(line => line.split(' ')[0]));
+  assert.equal(sources.size, rules.length);
+  assert.ok(sources.has('/' + encodeURI('作品集文件/ai视频/除草机动画.mp4')));
+  for (const source of sources) {
+    assert.match(source, /^\/[^\s*:#?]+\.(?:webp|mp4)$/);
+    assert.ok(!fs.existsSync(path.join(root, localAssetPath(source))), source);
+  }
+  assert.ok(!fs.existsSync(path.join(root, '_retired-media')));
+  assert.ok(fs.existsSync(path.join(root, '404.html')));
+});
+
 test('published HTML and rendered galleries use canonical routes, preserving fragments and the iframe version', () => {
   const next = {keyboards:'/aigc', aigc:'/motion', motion:'/nothing'};
   for (const page of ['home', 'keyboards', 'aigc', 'motion', 'nothing']) {

@@ -32,6 +32,7 @@ Edit the five HTML files at the project root for local double-click previews.
 `npm run build:pages` generates the Cloudflare entries in `assets/entries/`
 and the internal 200 mappings in `_redirects`. These entries link directly to
 the public routes, including chapter fragments and the NOTHING iframe.
+Keep rules for retired assets above the generated section in `_redirects`.
 
 Double-click `run-update.bat` to rebuild the entries and publish tracked edits.
 For a release with new files or a subset of edits, run `npm run build:pages`
