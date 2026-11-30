@@ -4,10 +4,6 @@ thinking-orbs 0.3.2 (Canvas engine)
 Copyright (c) 2026 Jakub Antalik
 https://libraries.dev/orbs
 
-Distortion Waves 0.1.0 (center motion model and colorful palette)
-Copyright (c) 2026 Jakub Antalik
-https://libraries.dev/waves
-
 Bencho Eye Tracker / Watcher (adapted eye geometry)
 Copyright (c) 2026 Lorenzo Cabra
 https://bencho.dev/blocks/eye-tracker

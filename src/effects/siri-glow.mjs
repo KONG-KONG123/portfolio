@@ -1,5 +1,6 @@
 import {createEdgeRenderer} from './siri-shader.mjs';
 import {createRefraction} from './siri-refraction.mjs';
+import {cornerRatio, extentAt, faceHalf, normalBandRatio} from './siri-outline.mjs';
 
 const travelMs = 760;
 const frameMs = 1000 / 60;
@@ -10,15 +11,17 @@ export function startSiriGlow(eye, win = window) {
   const events = new win.AbortController();
   const on = (target, type, handler) => target?.addEventListener(type, handler, {signal:events.signal});
   let root, canvas, fallback, refraction, renderer;
-  let x = 0, y = 0, farRadius = 0, width = 0, height = 0;
+  const source = {x:0, y:0, half:0};
+  let farExtent = 0, width = 0, height = 0;
   let hovering = false, frame = 0, previous = 0, progress = 0, alpha = 0, flowTime = 0;
   let presentStaticFrame = false;
 
   function measureEye() {
     const rect = eye.getBoundingClientRect();
-    x = rect.left + rect.width / 2;
-    y = rect.top + rect.height / 2;
-    farRadius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 150;
+    source.x = rect.left + rect.width / 2;
+    source.y = rect.top + rect.height / 2;
+    source.half = Math.min(rect.width, rect.height) * faceHalf;
+    farExtent = extentAt(Math.max(source.x, width - source.x), Math.max(source.y, height - source.y)) + 150;
   }
 
   function resize() {
@@ -85,17 +88,22 @@ export function startSiriGlow(eye, win = window) {
       if (1 - alpha < .001) alpha = 1;
       flowTime += dt / 1000;
     } else {
-      // Keep the front at its last radius while the light and displacement dissolve.
+      // Hold the last contour while the light and displacement dissolve.
       alpha *= .92 ** (dt / frameMs);
       if (alpha < .01) { sleep(); return; }
     }
-    const radius = 38 + (1 - (1 - progress) ** 4) * (farRadius - 38);
-    refraction.draw(x, y, radius, progress, alpha);
+    const eased = progress * progress * (3 - 2 * progress);
+    const spread = eased * (farExtent - source.half);
+    const extent = source.half + spread;
+    const band = Math.min(135, normalBandRatio * extent, spread);
+    refraction.draw(source, extent, band, progress, alpha);
     if (renderer) {
-      renderer.draw(x, y, radius, progress, alpha, motion.matches ? 0 : flowTime);
+      renderer.draw(source, extent, band, progress, alpha, motion.matches ? 0 : flowTime);
     } else {
       fallback.style.opacity = alpha;
-      fallback.style.clipPath = progress === 1 ? 'none' : `circle(${radius}px at ${x}px ${y}px)`;
+      const {x, y} = source;
+      fallback.style.clipPath = progress === 1 ? 'none' :
+        `inset(${y - extent}px ${width - x - extent}px ${height - y - extent}px ${x - extent}px round ${extent * cornerRatio}px)`;
     }
     if (presentStaticFrame) {
       // WebKit can present the previous canvas surface for one compositor frame.

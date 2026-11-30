@@ -84,10 +84,10 @@ test('the viewport wave tracks the actual eye, freezes on interruption, and goes
   f.pointer(f.win, 'pointermove', 200, 600);
   f.tick();
   assert.equal(bg.style.getPropertyValue('--eye-x'), '200px');
-  const radius = bg.style.getPropertyValue('--ref-out'), brightness = +bg.style.opacity;
+  const extent = bg.style.getPropertyValue('--wave-half'), brightness = +bg.style.opacity;
   f.pointer(f.eye, 'pointerleave', 50, 600);
   f.tick(180);
-  assert.equal(bg.style.getPropertyValue('--ref-out'), radius);
+  assert.equal(bg.style.getPropertyValue('--wave-half'), extent);
   assert.ok(+bg.style.opacity < brightness);
   f.tick(760);
   assert.equal(root.hidden, true);
@@ -172,99 +172,56 @@ test('the eye introduces itself once after loading and adapts the hint to the in
   stop(); f.dom.window.close();
 });
 
-test('hover expands once from the eyes, holds at all four edges, and starts again on re-entry', async () => {
-  const {startEyeTracker} = await source('eye-tracker');
-  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
-  const wave = f.eye.querySelector('.eye-wave'), front = wave.querySelector('.eye-wave-front');
-  const scaleX = () => Number(/scale\(([^ ]+)/.exec(front.getAttribute('transform'))[1]);
-  const {x, y} = f.pos();
-  assert.equal(wave.parentElement.getAttribute('clip-path'), 'url(#eyeTrackerClip)');
-  assert.equal(front.querySelectorAll('path').length, 1);
-  assert.equal(wave.querySelector('[stroke]'), null);
-  assert.deepEqual([...wave.parentElement.children].slice(1), [...f.eye.querySelectorAll('[data-eye]')]);
-  f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
-  assert.match(front.getAttribute('transform'), /^translate\(50 50\)/);
-  let previous = scaleX();
-  for (let i = 0; i < 100; i++) {
-    f.tick(100);
-    const width = scaleX();
-    assert.ok(width >= previous, 'the edge must never collapse or restart under a stationary pointer');
-    if (i >= 9) {
-      assert.equal(width, 1);
-      assert.equal(front.getAttribute('opacity'), '1');
+test('the wave begins on the visible SVG face and keeps its rounded corners as it grows', async () => {
+  const {startSiriGlow} = await source('siri-glow');
+  const f = fixture(), stop = startSiriGlow(f.eye, f.win);
+  f.eye.getBoundingClientRect = () => ({left:350, top:180, width:100, height:100});
+  f.pointer(f.eye, 'pointerenter', 400, 230);
+  f.tick(0);
+  const edge = f.doc.querySelector('.siri-edge-fallback'), bg = f.doc.querySelector('.siri-refract-backdrop');
+  assert.equal(edge.style.clipPath, 'inset(186px 996px 626px 356px round 24px)');
+  f.tick(32);
+  const extent = parseFloat(bg.style.getPropertyValue('--wave-half'));
+  assert.ok(extent > 44 && extent < 56);
+  assert.ok(Math.abs(parseFloat(bg.style.getPropertyValue('--wave-corner')) - extent * 24 / 44) < 1e-8);
+  assert.ok(parseFloat(bg.style.getPropertyValue('--wave-band')) <= extent - 44 + 1e-8);
+  f.tick(728);
+  assert.equal(edge.style.clipPath, 'none');
+  f.tick(5000);
+  assert.equal(bg.style.display, 'none');
+  stop(); f.dom.window.close();
+});
+
+test('the wave reaches straight sides and rounded corners at their actual outline positions', async () => {
+  const {extentAt, cornerRatio} = await source('siri-outline');
+  for (const half of [33.44, 44, 137, 1200]) {
+    const r = half * cornerRatio, flat = half - r;
+    assert.equal(extentAt(half, 0), half);
+    assert.equal(extentAt(flat, half), half);
+    for (const angle of [.1, Math.PI / 4, 1.5]) {
+      const extent = extentAt(flat + r * Math.cos(angle), flat + r * Math.sin(angle));
+      assert.ok(Math.abs(extent - half) < 1e-8);
     }
-    previous = width;
   }
-  assert.equal(f.eye.querySelector('.eye-hint').classList.contains('is-visible'), false);
-  assert.equal(wave.classList.contains('is-active'), true);
-  const beforeClick = front.getAttribute('transform');
-  for (const type of ['pointerdown', 'pointerup']) f.pointer(f.eye, type, x + 50, y + 50);
-  assert.equal(front.getAttribute('transform'), beforeClick);
-  f.pointer(f.eye, 'pointerleave', x - 10, y);
-  assert.equal(wave.classList.contains('is-active'), false);
-  const finalTransform = front.getAttribute('transform');
-  f.tick(400);
-  assert.equal(front.getAttribute('transform'), finalTransform);
+});
+
+test('the face stays monochrome on hover and touch, with a wink that settles', async () => {
+  const {startEyeTracker} = await source('eye-tracker');
+  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
+  const {x, y} = f.pos(), pupil = f.eye.querySelector('[data-eye] rect');
+  const resting = pupil.getAttribute('height');
   f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
-  assert.ok(scaleX() < .27);
-  f.hidden(true);
-  assert.equal(wave.classList.contains('is-active'), false);
+  f.tick(175);
+  assert.notEqual(pupil.getAttribute('height'), resting);
+  f.tick(380);
+  assert.equal(pupil.getAttribute('height'), resting);
   assert.equal(f.frames.size, 0);
-  stop(); f.dom.window.close();
-});
-
-test('the crisp front holds at all four edges while its feathered colour keeps flowing', async () => {
-  const {startEyeTracker} = await source('eye-tracker');
-  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
-  const wave = f.eye.querySelector('.eye-wave'), front = wave.querySelector('.eye-wave-front');
-  const face = front.querySelector('path'), {x, y} = f.pos();
-  assert.equal(face.getAttribute('d'), f.eye.querySelector('.eye-body').getAttribute('d'));
-  assert.equal(face.hasAttribute('filter'), false);
-  assert.equal(face.getAttribute('mask'), 'url(#eye-wave-falloff)');
-  assert.ok(wave.querySelector('mask path[filter="url(#eye-wave-soft)"]'));
-  const lighting = () => [...wave.querySelectorAll('linearGradient, radialGradient')].map(g => g.getAttribute('gradientTransform'));
-  const size = () => /scale\([^)]+\)/.exec(front.getAttribute('transform'))[0];
-  f.pointer(f.eye, 'pointerenter', x + 50, y + 50);
-  f.tick(350);
-  const travelling = size();
-  f.tick(650);
-  const pinned = front.getAttribute('transform'), arrivedLight = lighting();
-  assert.notEqual(travelling, size());
-  assert.match(pinned, /translate\(50 50\) scale\(1 1\)/);
-  f.tick(820);
-  assert.equal(front.getAttribute('transform'), pinned);
-  assert.equal(front.getAttribute('opacity'), '1');
-  assert.ok(lighting().every((value, i) => value !== arrivedLight[i]), 'the lighting keeps flowing around the held contour');
-  const heldLight = lighting();
-  f.tick(7000);
-  assert.equal(front.getAttribute('transform'), pinned);
-  assert.equal(front.getAttribute('opacity'), '1');
-  assert.notDeepEqual(lighting(), heldLight);
-  f.pointer(f.eye, 'pointerleave', x - 10, y);
-  const stopped = lighting();
-  f.tick(350);
-  assert.deepEqual(lighting(), stopped);
-  stop(); f.dom.window.close();
-});
-
-test('touch plays one wave and reduced motion keeps the responsive greeting still', async () => {
-  const {startEyeTracker} = await source('eye-tracker');
-  const f = fixture(), stop = startEyeTracker(f.eye, f.win);
-  const wave = f.eye.querySelector('.eye-wave'), {x, y} = f.pos();
-  const touch = type => f.pointer(f.eye, type, x + 40, y + 40, {pointerType:'touch'});
-  touch('pointerenter');
-  assert.equal(wave.classList.contains('is-active'), false);
-  touch('pointerdown'); touch('pointerup');
-  f.tick(300);
-  assert.equal(wave.classList.contains('is-active'), true);
-  f.tick(1200);
-  assert.equal(wave.classList.contains('is-active'), true);
-  f.tick(850);
-  assert.equal(wave.classList.contains('is-active'), false);
-  f.motion.matches = true; f.motion.dispatchEvent(new f.win.Event('change'));
-  f.pointer(f.eye, 'pointerenter', x + 40, y + 40);
-  assert.equal(f.eye.querySelector('.eye-hint').classList.contains('is-visible'), true);
-  assert.equal(wave.classList.contains('is-active'), false);
+  f.pointer(f.eye, 'pointerleave', 0, 0);
+  f.pointer(f.eye, 'pointerdown', x + 50, y + 50, {pointerType:'touch'});
+  f.pointer(f.eye, 'pointerup', x + 50, y + 50, {pointerType:'touch'});
+  assert.match(f.eye.querySelector('.eye-gesture').textContent, /Tap twice/);
+  f.tick(600);
+  assert.equal(f.eye.querySelector('linearGradient, radialGradient, .eye-wave'), null);
   assert.equal(f.frames.size, 0);
   stop(); f.dom.window.close();
 });
@@ -550,7 +507,7 @@ test('the shared bundle binds once when the floating eye and its contacts mount 
   f.pointer(f.eye, 'pointerenter', 50, 50);
   f.tick(160);
   assert.equal(f.doc.querySelectorAll('.siri-webgl-root').length, 1);
-  assert.equal(f.eye.querySelectorAll('.eye-wave').length, 1);
+  assert.equal(f.eye.querySelectorAll('.eye-hint').length, 1);
   f.hidden(true); f.dom.window.close();
 });
 

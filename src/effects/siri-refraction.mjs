@@ -1,3 +1,5 @@
+import {cornerRatio, normalBandRatio} from './siri-outline.mjs';
+
 function createRippleNormalDataURL(document) {
   const size = 256;
   const c = document.createElement('canvas');
@@ -11,28 +13,23 @@ function createRippleNormalDataURL(document) {
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const dx = (x - half) / half;
-      const dy = (y - half) / half;
-      const dist = Math.hypot(dx, dy);
+      const dx = (x + .5 - half) / half;
+      const dy = (y + .5 - half) / half;
+      // Straight sides displace along their own normals. The four arcs turn
+      // continuously around their local corner centers.
+      const qx = Math.abs(dx) - (1 - cornerRatio), qy = Math.abs(dy) - (1 - cornerRatio);
+      const nx = Math.max(0, qx), ny = Math.max(0, qy), length = Math.hypot(nx, ny);
+      const depth = cornerRatio - length;
       const idx = (y * size + x) * 4;
-
-      if (dist > 0.68 && dist < 1.0) {
-        const t = (dist - 0.68) / 0.32;
-        const envelope = Math.sin(t * Math.PI);
-        const waveSlope = Math.sin(t * Math.PI * 2.0) * envelope;
-        const nx = (dx / dist) * waveSlope;
-        const ny = (dy / dist) * waveSlope;
-
-        data[idx] = Math.round(128 + nx * 127);
-        data[idx + 1] = Math.round(128 + ny * 127);
-        data[idx + 2] = 128;
-        data[idx + 3] = 255;
-      } else {
-        data[idx] = 128;
-        data[idx + 1] = 128;
-        data[idx + 2] = 128;
-        data[idx + 3] = 255;
+      let slope = 0;
+      if (depth > 0 && depth < normalBandRatio) {
+        const t = 1 - depth / normalBandRatio;
+        slope = 127 * Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI) / length;
       }
+      data[idx] = Math.round(128 + Math.sign(dx) * nx * slope);
+      data[idx + 1] = Math.round(128 + Math.sign(dy) * ny * slope);
+      data[idx + 2] = 128;
+      data[idx + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -95,7 +92,7 @@ export function createRefraction(root, backdrop, win) {
       filter?.setAttribute('height', height);
     },
     clear() { backdrop.style.display = 'none'; },
-    draw(x, y, radius, progress, opacity) {
+    draw({x, y}, extent, band, progress, opacity) {
       if (progress <= .005 || progress >= .985 || opacity <= .02) {
         if (backdrop.style.display !== 'none') backdrop.style.display = 'none';
         return;
@@ -104,14 +101,14 @@ export function createRefraction(root, backdrop, win) {
       css.display = 'block';
       css.setProperty('--eye-x', x + 'px');
       css.setProperty('--eye-y', y + 'px');
-      css.setProperty('--ref-out', radius + 'px');
-      css.setProperty('--ref-mid', Math.max(0, radius - 135 * .42) + 'px');
-      css.setProperty('--ref-in', Math.max(0, radius - 135) + 'px');
+      css.setProperty('--wave-half', extent + 'px');
+      css.setProperty('--wave-corner', (extent * cornerRatio) + 'px');
+      css.setProperty('--wave-band', band + 'px');
       if (patch) {
-        patch.setAttribute('x', x - radius);
-        patch.setAttribute('y', y - radius);
-        patch.setAttribute('width', 2 * radius);
-        patch.setAttribute('height', 2 * radius);
+        patch.setAttribute('x', x - extent);
+        patch.setAttribute('y', y - extent);
+        patch.setAttribute('width', 2 * extent);
+        patch.setAttribute('height', 2 * extent);
         const strength = 34 * Math.sin(Math.PI * progress) * opacity;
         channels[0].setAttribute('scale', strength * 1.18);
         channels[1].setAttribute('scale', strength);

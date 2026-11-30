@@ -1,4 +1,6 @@
 // Simplex noise by Ashima Arts. See THIRD_PARTY_NOTICES.txt.
+import {cornerRatio} from './siri-outline.mjs';
+
 const VERT_SRC = `
 attribute vec2 a_pos;
 void main() {
@@ -13,7 +15,9 @@ uniform vec2 u_res;
 uniform float u_dpr;
 uniform float u_time;
 uniform vec2 u_eyePos;
-uniform float u_waveRadius;
+uniform float u_sourceHalf;
+uniform float u_waveHalf;
+uniform float u_waveBand;
 uniform float u_waveProgress;
 uniform float u_opacity;
 uniform float u_cornerRadius;
@@ -87,6 +91,12 @@ float squircleInnerDist(vec2 p, vec2 halfSize, float r) {
   return -sdf;
 }
 
+float faceDistance(vec2 p, float extent) {
+  float r = extent * ${cornerRatio};
+  vec2 q = abs(p) - vec2(extent - r);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
 vec3 siriPalette(float t) {
   vec3 c0 = vec3(0.22, 0.74, 0.97); // #38bdf8
   vec3 c1 = vec3(0.39, 0.40, 0.95); // #6366f1
@@ -111,11 +121,14 @@ void main() {
   vec2 centeredPx = fragPx - halfSize;
 
   float edgeDist = squircleInnerDist(centeredPx, halfSize, u_cornerRadius);
-  float distToEye = length(fragPx - u_eyePos);
-  float waveFrontDist = distToEye - (u_waveRadius - 32.0);
+  vec2 fromEye = fragPx - u_eyePos;
+  float contourDist = faceDistance(fromEye, u_waveHalf);
+  float waveFrontDist = contourDist + u_waveBand * .42;
+  float bloomBase = clamp(min(viewSize.x, viewSize.y) * .135, 78.0, 200.0);
 
   // Early-out 跳过视口中心无关像素的噪声计算
-  if (edgeDist > 96.0 && abs(waveFrontDist) > 95.0) {
+  if ((edgeDist > bloomBase * 1.35 + 2.0 && abs(waveFrontDist) > 95.0) ||
+      (max(abs(fromEye.x), abs(fromEye.y)) < u_sourceHalf && faceDistance(fromEye, u_sourceHalf) <= 0.0)) {
     gl_FragColor = vec4(0.0);
     return;
   }
@@ -135,23 +148,24 @@ void main() {
   float coreStroke = (1.0 - smoothstep(0.0, 3.2, coreDist));
   vec3 coreCol = mix(fluidCol, vec3(1.0, 0.98, 1.0), coreStroke * 0.55);
 
-  float bloomThickness = 44.0 + fluid * 22.0;
+  float bloomThickness = bloomBase * (1.0 + .30 * fluid);
   float outerClip = smoothstep(-3.0, 1.5, edgeDist);
-  float bloomFalloff = pow(clamp(1.0 - max(edgeDist, 0.0) / max(bloomThickness, 8.0), 0.0, 1.0), 2.15);
+  float bloomFalloff = pow(clamp(1.0 - max(edgeDist, 0.0) / bloomThickness, 0.0, 1.0), 1.85);
   float innerGlow = bloomFalloff * outerClip;
 
-  float edgeReveal = 1.0 - smoothstep(u_waveRadius - 125.0, u_waveRadius, distToEye);
+  float edgeReveal = 1.0 - smoothstep(-125.0, 0.0, contourDist);
 
   float borderIntensity = (coreStroke * 1.15 + innerGlow * 0.82) * edgeReveal;
   vec3 borderRGB = (coreCol * (coreStroke * 1.15) + fluidCol * (innerGlow * 0.85)) * edgeReveal;
 
   // 2. 唤醒冲击波前锋三通道焦散光环
-  float waveFade = sin(clamp(u_waveProgress, 0.0, 1.0) * 3.14159265);
-  float warpedWave = waveFrontDist + fluid * 12.0;
+  float waveFade = smoothstep(0.0, .055, u_waveProgress) * (1.0 - smoothstep(.40, 1.0, u_waveProgress));
+  float waveWidth = clamp(u_waveBand * .14, 1.6, 20.0);
+  float warpedWave = (waveFrontDist + fluid * min(12.0, u_waveBand * .09)) / waveWidth;
 
-  float caustR = exp(-pow(abs(warpedWave + 6.5) / 20.0, 2.0));
-  float caustG = exp(-pow(abs(warpedWave) / 18.0, 2.0));
-  float caustB = exp(-pow(abs(warpedWave - 6.5) / 20.0, 2.0));
+  float caustR = exp(-pow(abs(warpedWave + .325), 2.0));
+  float caustG = exp(-pow(abs(warpedWave) / .90, 2.0));
+  float caustB = exp(-pow(abs(warpedWave - .325), 2.0));
   vec3 causticRGB = vec3(caustR, caustG, caustB) * mix(fluidCol, vec3(1.0), 0.38) * (waveFade * 0.52);
   float causticAlpha = max(caustR, max(caustG, caustB)) * (waveFade * 0.52);
 
@@ -190,7 +204,8 @@ export function createEdgeRenderer(canvas) {
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
   const uniform = name => gl.getUniformLocation(program, 'u_' + name);
   const resolution = uniform('res'), pixelRatio = uniform('dpr'), time = uniform('time');
-  const origin = uniform('eyePos'), radius = uniform('waveRadius');
+  const origin = uniform('eyePos'), sourceHalf = uniform('sourceHalf');
+  const waveHalf = uniform('waveHalf'), waveBand = uniform('waveBand');
   const progress = uniform('waveProgress'), opacity = uniform('opacity');
   gl.uniform1f(uniform('cornerRadius'), 22);
   return {
@@ -204,9 +219,11 @@ export function createEdgeRenderer(canvas) {
       gl.uniform2f(resolution, w, h);
       gl.uniform1f(pixelRatio, dpr);
     },
-    draw(x, y, waveRadius, waveProgress, alpha, seconds) {
-      gl.uniform2f(origin, x, y);
-      gl.uniform1f(radius, waveRadius);
+    draw(source, extent, band, waveProgress, alpha, seconds) {
+      gl.uniform2f(origin, source.x, source.y);
+      gl.uniform1f(sourceHalf, source.half);
+      gl.uniform1f(waveHalf, extent);
+      gl.uniform1f(waveBand, band);
       gl.uniform1f(progress, waveProgress);
       gl.uniform1f(opacity, alpha);
       gl.uniform1f(time, seconds);

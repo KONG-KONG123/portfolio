@@ -61,8 +61,6 @@
 #eyeTracker:focus-visible:not([data-pointer-focus]) .eye-body { stroke: #ddd; stroke-width: 2.4; }
 #eyeTracker.is-dragging { cursor: grabbing !important; }
 #eyeTracker.is-dragging .eye-body { fill: #353535; }
-#eyeTracker .eye-wave { opacity: 0; pointer-events: none; transition: opacity 100ms ease-out; }
-#eyeTracker .eye-wave.is-active { opacity: 1; }
 
 #eyeTracker .eye-hint {
   --hint-fill: #fff2dd; --tilt: -3deg; --lift: 4px;
@@ -127,7 +125,6 @@
   #eyeContacts [data-eye-contact] { animation: none; }
   #eyeContacts img { transition: none; }
   #eyeTracker .eye-hint, #eyeTracker .eye-gesture { transition: none; }
-  #eyeTracker .eye-wave { display: none; }
 }
 
 .studio-contact-overlay {display:none}
@@ -172,17 +169,39 @@
   z-index:178;display:none;
   -webkit-backdrop-filter:blur(5px) saturate(155%) contrast(108%);
   backdrop-filter:blur(5px) saturate(155%) contrast(108%);
-  --wave-mask:radial-gradient(circle at var(--eye-x) var(--eye-y),transparent var(--ref-in),#000 var(--ref-mid),transparent var(--ref-out));
-  -webkit-mask-image:var(--wave-mask);mask-image:var(--wave-mask);
+  /* Four straight runs and four quarter circles follow the same face as the shader.
+     Only the passing band samples the backdrop, including on WebKit's frosted path. */
+  --flat:calc(var(--wave-half) - var(--wave-corner));
+  --span:calc(2 * var(--flat));
+  --left:calc(var(--eye-x) - var(--wave-half));--top:calc(var(--eye-y) - var(--wave-half));
+  --x1:calc(var(--eye-x) - var(--flat));--x2:calc(var(--eye-x) + var(--flat));
+  --y1:calc(var(--eye-y) - var(--flat));--y2:calc(var(--eye-y) + var(--flat));
+  --side-stops:transparent 0px,#000 calc(.42 * var(--wave-band)),transparent var(--wave-band);
+  --arc-stops:transparent calc(var(--wave-corner) - var(--wave-band)),#000 calc(var(--wave-corner) - .42 * var(--wave-band)),transparent var(--wave-corner);
+  --arc-size:var(--wave-corner) var(--wave-corner);
+  --wave-mask:
+    linear-gradient(to bottom,var(--side-stops)) var(--x1) var(--top)/var(--span) var(--wave-corner) no-repeat,
+    linear-gradient(to top,var(--side-stops)) var(--x1) var(--y2)/var(--span) var(--wave-corner) no-repeat,
+    linear-gradient(to right,var(--side-stops)) var(--left) var(--y1)/var(--wave-corner) var(--span) no-repeat,
+    linear-gradient(to left,var(--side-stops)) var(--x2) var(--y1)/var(--wave-corner) var(--span) no-repeat,
+    radial-gradient(circle at bottom right,var(--arc-stops)) var(--left) var(--top)/var(--arc-size) no-repeat,
+    radial-gradient(circle at bottom left,var(--arc-stops)) var(--x2) var(--top)/var(--arc-size) no-repeat,
+    radial-gradient(circle at top right,var(--arc-stops)) var(--left) var(--y2)/var(--arc-size) no-repeat,
+    radial-gradient(circle at top left,var(--arc-stops)) var(--x2) var(--y2)/var(--arc-size) no-repeat;
+  -webkit-mask:var(--wave-mask);mask:var(--wave-mask);
 }
 .siri-refract-backdrop.siri-frost {background:rgba(226,241,255,.12)}
 .siri-shader-canvas, .siri-edge-fallback {z-index:179;mix-blend-mode:screen}
 .siri-shader-canvas {display:block}
 .siri-refract-svg-defs {position:fixed;width:0;height:0;overflow:hidden;pointer-events:none}
 .siri-edge-fallback {
-  border-radius:22px;padding:3px;
+  border-radius:22px;
   background:conic-gradient(#38bdf8,#6366f1,#d92ecc,#ff3885,#fb8f38,#2dd4bf,#38bdf8);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask-composite:exclude;
+  --bloom:clamp(78px,13.5vmin,200px);
+  --falloff:#000 0 3px,rgba(0,0,0,.70) 6px,rgba(0,0,0,.22) 50%,transparent 100%;
+  --edge-mask:linear-gradient(to bottom,var(--falloff)) top/100% var(--bloom) no-repeat,
+    linear-gradient(to top,var(--falloff)) bottom/100% var(--bloom) no-repeat,
+    linear-gradient(to right,var(--falloff)) left/var(--bloom) 100% no-repeat,
+    linear-gradient(to left,var(--falloff)) right/var(--bloom) 100% no-repeat;
+  -webkit-mask:var(--edge-mask);mask:var(--edge-mask);
 }
