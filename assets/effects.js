@@ -120,7 +120,7 @@ void main() {
   vec2 fromEye = fragPx - u_eyePos;
   float contourDist = faceDistance(fromEye, u_waveHalf);
   float waveFrontDist = contourDist + u_waveBand * .42;
-  float bloomBase = clamp(min(viewSize.x, viewSize.y) * .135, 78.0, 200.0);
+  float bloomBase = clamp(min(viewSize.x, viewSize.y) * .027, 15.6, 40.0);
 
   // Early-out \u8DF3\u8FC7\u89C6\u53E3\u4E2D\u5FC3\u65E0\u5173\u50CF\u7D20\u7684\u566A\u58F0\u8BA1\u7B97
   if ((edgeDist > bloomBase * 1.35 + 2.0 && abs(waveFrontDist) > 95.0) ||

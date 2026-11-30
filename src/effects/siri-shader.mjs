@@ -124,7 +124,7 @@ void main() {
   vec2 fromEye = fragPx - u_eyePos;
   float contourDist = faceDistance(fromEye, u_waveHalf);
   float waveFrontDist = contourDist + u_waveBand * .42;
-  float bloomBase = clamp(min(viewSize.x, viewSize.y) * .135, 78.0, 200.0);
+  float bloomBase = clamp(min(viewSize.x, viewSize.y) * .027, 15.6, 40.0);
 
   // Early-out 跳过视口中心无关像素的噪声计算
   if ((edgeDist > bloomBase * 1.35 + 2.0 && abs(waveFrontDist) > 95.0) ||

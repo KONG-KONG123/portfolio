@@ -197,7 +197,7 @@
 .siri-edge-fallback {
   border-radius:22px;
   background:conic-gradient(#38bdf8,#6366f1,#d92ecc,#ff3885,#fb8f38,#2dd4bf,#38bdf8);
-  --bloom:clamp(78px,13.5vmin,200px);
+  --bloom:clamp(15.6px,2.7vmin,40px);
   --falloff:#000 0 3px,rgba(0,0,0,.70) 6px,rgba(0,0,0,.22) 50%,transparent 100%;
   --edge-mask:linear-gradient(to bottom,var(--falloff)) top/100% var(--bloom) no-repeat,
     linear-gradient(to top,var(--falloff)) bottom/100% var(--bloom) no-repeat,
